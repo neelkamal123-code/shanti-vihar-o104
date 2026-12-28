@@ -1,0 +1,244 @@
+import { GoogleGenAI } from "@google/genai";
+import type { GasEvent, GasAccountInfo, HomeDb, ParsedGasEventDraft } from "./types";
+
+const PRIMARY_MODEL = "gemini-helium";
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-4-neon"];
+
+function getClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured in environment variables.");
+  }
+  return new GoogleGenAI({ apiKey });
+}
+
+async function generateWithFallback(
+  parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  >,
+  options?: { responseMimeType?: string; systemInstruction?: string },
+): Promise<{ text: string; modelUsed: string }> {
+  const ai = getClient();
+  const modelsToTry = [PRIMARY_MODEL, ...FALLBACK_MODELS];
+  let lastErr: unknown;
+
+  for (const model of modelsToTry) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          ...(options?.systemInstruction
+            ? { systemInstruction: options.systemInstruction }
+            : {}),
+          ...(options?.responseMimeType
+            ? { responseMimeType: options.responseMimeType }
+            : {}),
+        },
+      });
+      const text = response.text?.trim();
+      if (text) {
+        return { text, modelUsed: model };
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  const msg =
+    lastErr instanceof Error ? lastErr.message : "Gemini request failed";
+  throw new Error(`All Gemini models failed. Last error: ${msg}`);
+}
+
+export async function parseGasLogWithGemini(params: {
+  rawText?: string;
+  imageBase64?: string;
+  imageMimeType?: string;
+  contextDb: HomeDb;
+}): Promise<{ draft: ParsedGasEventDraft; modelUsed: string }> {
+  const today = new Date().toISOString().slice(0, 10);
+  const prompt = `You are a utility log parser for Tower O, Flat 104, Shanti Vihar, Sector 95, Gurugram.
+Account details:
+- Provider: ${params.contextDb.gasAccount.provider}
+- Customer: ${params.contextDb.gasAccount.customerName}
+- BP No: ${params.contextDb.gasAccount.bpNumber}
+- Meter No: ${params.contextDb.gasAccount.meterNumber} (${params.contextDb.gasAccount.meterModel})
+- Tariff: ₹${params.contextDb.gasAccount.tariffPerScm}/SCM + ${params.contextDb.gasAccount.vatPercent}% VAT, min ${params.contextDb.gasAccount.minScmBiMonthly} SCM bi-monthly.
+
+Analyze the provided image (could be an HCG Connect app screenshot, Liberty Gas 12 physical meter LCD photo, Secure Meters SMS screenshot, HCGDL SMS screenshot, or bi-monthly bill) and/or pasted text.
+Extract a single structured JSON object matching this exact shape (no markdown code fences, pure JSON):
+{
+  "date": "YYYY-MM-DD (default ${today} if not visible)",
+  "time": "optional e.g. 11:49 AM",
+  "category": "one of: recharge | invoice | bill_payment | sms_event | meter_reading | registration | note",
+  "title": "short clear title e.g. ₹100 Prepaid Recharge or Low Credit SMS Event",
+  "source": "one of: HCG Portal / App | Secure Meters SMS | HCGDL SMS | Physical Meter | Manual / AI",
+  "amount": number or null,
+  "scmUsed": number or null,
+  "meterReading": number or null,
+  "balanceAfter": number or null,
+  "utrnCode": "20-digit top-up code string or null",
+  "a2aSynced": boolean or null,
+  "invoiceNo": "string or null",
+  "txnId": "string or null",
+  "bankRef": "string or null",
+  "dueDate": "YYYY-MM-DD or null",
+  "notes": "clear 1-3 sentence explanation of all extracted details, including any discrepancy or A2A reminder",
+  "rawSms": "verbatim SMS text if visible, else null",
+  "detectedPhysicalBalance": number or null,
+  "detectedAppBalance": number or null,
+  "confidenceNote": "brief note on what was read clearly vs estimated"
+}
+
+${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No extra text provided; rely on the image."}`;
+
+  const parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: prompt }];
+
+  if (params.imageBase64 && params.imageMimeType) {
+    parts.push({
+      inlineData: {
+        mimeType: params.imageMimeType,
+        data: params.imageBase64,
+      },
+    });
+  }
+
+  const { text, modelUsed } = await generateWithFallback(parts, {
+    responseMimeType: "application/json",
+  });
+
+  const cleaned = text
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+
+  const draft = JSON.parse(cleaned) as ParsedGasEventDraft;
+  return { draft, modelUsed };
+}
+
+export interface AdminAiCommandPlan {
+  explanation: string;
+  addEvents?: Array<Omit<GasEvent, "id" | "createdAt" | "images">>;
+  updateEvents?: Array<{ id: string; patch: Partial<GasEvent> }>;
+  deleteEventIds?: string[];
+  updateGasAccount?: Partial<GasAccountInfo>;
+  updateSummaryContent?: string | null;
+  setSummaryVisibleToFamily?: boolean | null;
+}
+
+export async function planAdminNaturalLanguageUpdate(
+  instruction: string,
+  db: HomeDb,
+): Promise<{ plan: AdminAiCommandPlan; modelUsed: string }> {
+  const today = new Date().toISOString().slice(0, 10);
+  const prompt = `You are the Admin Natural-Language Database Controller for Tower O, Flat 104, Shanti Vihar, Sector 95, Gurugram.
+Today's date is ${today}.
+
+Current Home Database JSON:
+${JSON.stringify({ gasAccount: db.gasAccount, gasEvents: db.gasEvents, aiSummary: db.aiSummary }, null, 2)}
+
+The Admin gave this natural-language instruction:
+"""
+${instruction}
+"""
+
+Convert this instruction into a precise JSON mutation plan (no markdown code fences, pure JSON):
+{
+  "explanation": "Clear 1-2 sentence confirmation of exactly what was updated",
+  "addEvents": [
+    {
+      "date": "YYYY-MM-DD",
+      "time": "optional",
+      "category": "recharge | invoice | bill_payment | sms_event | meter_reading | registration | note",
+      "title": "clear title",
+      "source": "HCG Portal / App | Secure Meters SMS | HCGDL SMS | Physical Meter | Manual / AI",
+      "amount": number or undefined,
+      "scmUsed": number or undefined,
+      "meterReading": number or undefined,
+      "balanceAfter": number or undefined,
+      "utrnCode": "optional",
+      "a2aSynced": boolean or undefined,
+      "invoiceNo": "optional",
+      "txnId": "optional",
+      "bankRef": "optional",
+      "dueDate": "optional",
+      "notes": "clear notes"
+    }
+  ],
+  "updateEvents": [
+    {
+      "id": "existing event id from gasEvents",
+      "patch": { "title": "...", "notes": "...", "a2aSynced": true, "amount": 100 }
+    }
+  ],
+  "deleteEventIds": ["existing event id if admin asked to delete"],
+  "updateGasAccount": {
+    "physicalMeterBalance": number,
+    "physicalBalanceUpdatedAt": "string",
+    "appBalance": number,
+    "appBalanceUpdatedAt": "string"
+  },
+  "updateSummaryContent": "new markdown summary string ONLY if admin asked to update/rewrite the summary, else null",
+  "setSummaryVisibleToFamily": true or false or null
+}
+
+Rules:
+- Only include fields that are actually requested by the Admin. Omit empty arrays or null/unchanged fields.
+- If the Admin logs a recharge or balance check and mentions a new physical meter balance or app balance, include updateGasAccount with the updated balance and timestamp!
+- Keep all Rupee numbers accurate.`;
+
+  const { text, modelUsed } = await generateWithFallback([{ text: prompt }], {
+    responseMimeType: "application/json",
+  });
+
+  const cleaned = text
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+
+  const plan = JSON.parse(cleaned) as AdminAiCommandPlan;
+  return { plan, modelUsed };
+}
+
+export async function generateMasterSummaryWithGemini(
+  db: HomeDb,
+): Promise<{ summary: string; modelUsed: string }> {
+  const prompt = `You are generating a concise, family-friendly yet accurate status report for the residents of **${db.homeInfo.tower}, Flat ${db.homeInfo.flat}, ${db.homeInfo.society}, ${db.homeInfo.sector}, ${db.homeInfo.city}**.
+
+Here is the complete HCG PNG Gas account & event history JSON:
+${JSON.stringify({ gasAccount: db.gasAccount, gasEvents: db.gasEvents }, null, 2)}
+
+Write a clear Markdown summary (using a heading, bullet points, bold numbers, and inline code for keypad codes \`077\` and \`A2A\`, max ~220 words) that covers:
+1. **Current Balance Status**: Physical Liberty Gas 12 meter balance (check anytime by pressing \`077\`) vs HCG App balance, and whether any UTRN/\`A2A\` sync is pending.
+2. **Spend & Usage Breakdown**: Total prepaid recharges, bill payments, separate one-time registration charge, and actual SCM used vs minimum-billing deductions (4 SCM bi-monthly rule at ₹${db.gasAccount.tariffPerScm}/SCM + ${db.gasAccount.vatPercent}% VAT).
+3. **Recent Notable Events**: Latest recharge, invoices, or Secure Meters SMS alerts.
+4. **Actionable Tip for Family**: Clear reminder on when to recharge next and how to press \`A2A\` on the meter keypad.
+
+Keep tone warm, clear, and easy for parents/family to read.`;
+
+  const { text, modelUsed } = await generateWithFallback([{ text: prompt }]);
+  return { summary: text, modelUsed };
+}
+
+export async function askHomeAssistantWithGemini(
+  question: string,
+  db: HomeDb,
+): Promise<{ answer: string; modelUsed: string }> {
+  const prompt = `You are the helpful Home Utility Assistant for ${db.homeInfo.tower}, Flat ${db.homeInfo.flat}, ${db.homeInfo.society}, ${db.homeInfo.sector}, ${db.homeInfo.city}.
+
+Answer the user's question accurately using ONLY the home database below. If drafting a support email to HCG (info@hcgonline.co.in / 1800-180-2605), include the exact BP Number, Meter Number, dates, invoice numbers, and Rupee math.
+
+Home Database:
+${JSON.stringify(db, null, 2)}
+
+Question: ${question}`;
+
+  const { text, modelUsed } = await generateWithFallback([{ text: prompt }]);
+  return { answer: text, modelUsed };
+}

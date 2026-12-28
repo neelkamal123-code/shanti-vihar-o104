@@ -1,0 +1,318 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Image as ImageIcon,
+  Calendar,
+  Flame,
+  Zap,
+  Ruler,
+  Upload,
+  Trash2,
+  Loader2,
+} from "lucide-react";
+import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
+
+interface MediaGalleryTabProps {
+  db: HomeDb;
+  role: UserRole;
+  onDbChange: (db: HomeDb) => void;
+  onOpenLightbox: (url: string) => void;
+}
+
+const CATEGORY_TABS: {
+  id: MediaCategory | "all";
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "gas", label: "Gas (HCG PNG)", icon: Flame },
+  { id: "electricity", label: "Electricity Meter", icon: Zap },
+  { id: "appliances", label: "Appliances & Sizes", icon: Ruler },
+  { id: "all", label: "All Media", icon: ImageIcon },
+];
+
+export function MediaGalleryTab({
+  db,
+  role,
+  onDbChange,
+  onOpenLightbox,
+}: MediaGalleryTabProps) {
+  const isAdmin = role === "admin";
+  const [activeCat, setActiveCat] = useState<MediaCategory | "all">("gas");
+  const [showUpload, setShowUpload] = useState(false);
+  const [uploadCat, setUploadCat] = useState<MediaCategory>("gas");
+  const [title, setTitle] = useState("");
+  const [notes, setNotes] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  // Combine Gas timeline images + standalone MediaItems
+  const gasEventImages = db.gasEvents.flatMap((ev) =>
+    (ev.images || []).map((url, idx) => ({
+      id: `ev-${ev.id}-${idx}`,
+      standaloneId: null as string | null,
+      category: "gas" as MediaCategory,
+      url,
+      title: ev.title,
+      date: ev.date,
+      subtitle: ev.source,
+    })),
+  );
+
+  const standaloneImages = (db.mediaItems || []).map((m) => ({
+    id: m.id,
+    standaloneId: m.id,
+    category: m.category,
+    url: m.url,
+    title: m.title,
+    date: m.date,
+    subtitle: m.notes || m.category,
+  }));
+
+  const allItems = [...standaloneImages, ...gasEventImages];
+  const visibleItems =
+    activeCat === "all"
+      ? allItems
+      : allItems.filter((i) => i.category === activeCat);
+
+  const counts = {
+    gas: allItems.filter((i) => i.category === "gas").length,
+    electricity: allItems.filter((i) => i.category === "electricity").length,
+    appliances: allItems.filter((i) => i.category === "appliances").length,
+    all: allItems.length,
+  };
+
+  async function handleUpload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("category", uploadCat);
+      fd.append("title", title.trim() || file.name);
+      fd.append("notes", notes.trim());
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const data = (await res.json()) as { db?: HomeDb };
+      if (res.ok && data.db) {
+        onDbChange(data.db);
+        setTitle("");
+        setNotes("");
+        setFile(null);
+        setShowUpload(false);
+        setActiveCat(uploadCat);
+      }
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDeleteStandalone(id: string) {
+    if (!confirm("Delete this uploaded media item?")) return;
+    const res = await fetch(`/api/media?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const data = (await res.json()) as { db?: HomeDb };
+    if (res.ok && data.db) {
+      onDbChange(data.db);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center">
+            <ImageIcon className="h-5 w-5 text-sky-600" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              Media &amp; Proofs Archive
+            </h2>
+            <p className="text-xs text-slate-500">
+              Organized separately for Gas, Electricity Meter, and Appliances
+              &amp; Sizes
+            </p>
+          </div>
+        </div>
+        {isAdmin && (
+          <button
+            onClick={() => {
+              setUploadCat(activeCat === "all" ? "gas" : activeCat);
+              setShowUpload(!showUpload);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Upload Photo / Proof
+          </button>
+        )}
+      </div>
+
+      {/* Category Sub-Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {CATEGORY_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeCat === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveCat(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                active
+                  ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                  active
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {counts[tab.id]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Admin Upload Form */}
+      {showUpload && isAdmin && (
+        <form
+          onSubmit={handleUpload}
+          className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Section
+            </label>
+            <select
+              value={uploadCat}
+              onChange={(e) => setUploadCat(e.target.value as MediaCategory)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            >
+              <option value="gas">Gas (HCG PNG)</option>
+              <option value="electricity">Electricity Meter</option>
+              <option value="appliances">Appliances &amp; Sizes</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Title / Caption
+            </label>
+            <input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Balcony Curtain Measurements or Dec Electricity Bill"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Image File *
+            </label>
+            <input
+              required
+              type="file"
+              accept="image/*"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              className="w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Notes (Optional)
+            </label>
+            <input
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional note"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+
+          <div className="sm:col-span-2 flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowUpload(false)}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-700 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={uploading || !file}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Save Photo"
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {visibleItems.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
+          No photos in this section yet.{" "}
+          {isAdmin && "Click 'Upload Photo / Proof' above to add one."}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleItems.map((item) => (
+            <div
+              key={item.id}
+              className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-emerald-400 shadow-sm transition"
+            >
+              <div
+                onClick={() => onOpenLightbox(item.url)}
+                className="aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.url}
+                  alt={item.title}
+                  className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                />
+              </div>
+              <div className="p-3.5 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-1">
+                    <Calendar className="h-3 w-3" />
+                    <span>{item.date}</span>
+                    <span>•</span>
+                    <span className="truncate">{item.subtitle}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-slate-900 line-clamp-1">
+                    {item.title}
+                  </p>
+                </div>
+                {isAdmin && item.standaloneId && (
+                  <button
+                    onClick={() => handleDeleteStandalone(item.standaloneId!)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
