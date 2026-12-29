@@ -30,6 +30,7 @@ import {
   Share2,
   Download,
   Car,
+  Search,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
@@ -65,6 +66,8 @@ export function HomeHubApp() {
   );
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [shareMsg, setShareMsg] = useState("");
@@ -304,6 +307,200 @@ export function HomeHubApp() {
 
   const isAdmin = role === "admin";
 
+  const globalResults = (() => {
+    const q = globalQuery.trim().toLowerCase();
+    if (!q) return [];
+    const hits: {
+      id: string;
+      section: string;
+      title: string;
+      subtitle: string;
+      tab: TabId;
+      imageUrl?: string;
+    }[] = [];
+
+    // House O-104 neighbours & summary
+    for (const nb of db.houseSummary.neighbours) {
+      if (
+        nb.name.toLowerCase().includes(q) ||
+        nb.flat.toLowerCase().includes(q) ||
+        (nb.notes || "").toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `nb-${nb.id}`,
+          section: "House O-104",
+          title: `${nb.name} (${nb.flat})`,
+          subtitle: nb.notes || "Known Neighbour",
+          tab: "house",
+        });
+      }
+    }
+    if (
+      "gym vihara fitness 280 wifi parking 864 tw113 maintenance 3100 liberty".includes(
+        q,
+      ) ||
+      db.houseSummary.viharaClubWifi.toLowerCase().includes(q) ||
+      db.houseSummary.gym.passId.toLowerCase().includes(q)
+    ) {
+      hits.push({
+        id: "house-meta",
+        section: "House O-104",
+        title: "O-104 Area, Parking, Wi-Fi & Vihara Gym",
+        subtitle: `Car ${db.houseSummary.carParking} • TW ${db.houseSummary.twoWheelerParking} • Gym ${db.houseSummary.gym.passId}`,
+        tab: "house",
+      });
+    }
+
+    // House O-102
+    if (
+      db.house102Summary.payTo.toLowerCase().includes(q) ||
+      db.house102Summary.monthlyRent.toLowerCase().includes(q) ||
+      db.house102Summary.notes.toLowerCase().includes(q) ||
+      "102 rent sonia dagar october".includes(q)
+    ) {
+      hits.push({
+        id: "house-102",
+        section: "House O-102",
+        title: `O-102 Rent (${db.house102Summary.monthlyRent}) — ${db.house102Summary.payTo}`,
+        subtitle: `${db.house102Summary.shiftedDate} • ${db.house102Summary.paymentWindow}`,
+        tab: "house102",
+      });
+    }
+
+    // Gas events
+    for (const ev of db.gasEvents) {
+      if (
+        ev.title.toLowerCase().includes(q) ||
+        ev.notes.toLowerCase().includes(q) ||
+        (ev.utrnCode || "").toLowerCase().includes(q) ||
+        (ev.invoiceNo || "").toLowerCase().includes(q) ||
+        ev.date.includes(q)
+      ) {
+        hits.push({
+          id: `gas-${ev.id}`,
+          section: "Gas (HCG)",
+          title: ev.title,
+          subtitle: `${ev.date}${ev.amount != null ? ` • ₹${ev.amount}` : ""}`,
+          tab: "gas",
+        });
+      }
+    }
+
+    // Measurements & Appliances
+    for (const m of db.measurements) {
+      if (
+        m.label.toLowerCase().includes(q) ||
+        m.dimensions.toLowerCase().includes(q) ||
+        (m.notes || "").toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `m-${m.id}`,
+          section: "Appliances & Sizes",
+          title: m.label,
+          subtitle: m.dimensions,
+          tab: "appliances",
+        });
+      }
+    }
+    for (const ap of db.appliancePurchases) {
+      if (
+        ap.brand.toLowerCase().includes(q) ||
+        ap.model.toLowerCase().includes(q) ||
+        ap.specs.toLowerCase().includes(q) ||
+        ap.notes.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `ap-${ap.id}`,
+          section: "Appliances & Sizes",
+          title: `${ap.brand} ${ap.model} (×${ap.quantity})`,
+          subtitle: `₹${ap.grandTotal.toLocaleString("en-IN")} + ₹${ap.installationTotal.toLocaleString("en-IN")} install`,
+          tab: "appliances",
+        });
+      }
+    }
+
+    // WagonR
+    if (
+      db.wagonR.regNo.toLowerCase().includes(q) ||
+      db.wagonR.chassisNo.toLowerCase().includes(q) ||
+      db.wagonR.engineNo.toLowerCase().includes(q) ||
+      "wagonr car bosch amaron apollo".includes(q)
+    ) {
+      hits.push({
+        id: "wr-main",
+        section: "Car — WagonR",
+        title: `WagonR (${db.wagonR.regNo})`,
+        subtitle: `Bosch #${db.wagonR.boschMembershipNo} • RC upto ${db.wagonR.rcValidUpto}`,
+        tab: "wagonr",
+      });
+    }
+    for (const ev of db.wagonR.timeline) {
+      if (
+        ev.title.toLowerCase().includes(q) ||
+        ev.details.toLowerCase().includes(q) ||
+        ev.displayDate.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `wr-${ev.id}`,
+          section: "Car — WagonR",
+          title: ev.title,
+          subtitle: `${ev.displayDate}${ev.amount ? ` • ${ev.amount}` : ""}`,
+          tab: "wagonr",
+        });
+      }
+    }
+
+    // Media & Proofs
+    for (const m of db.mediaItems) {
+      if (
+        m.title.toLowerCase().includes(q) ||
+        (m.notes || "").toLowerCase().includes(q) ||
+        (m.roomTag || "").toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `med-${m.id}`,
+          section: "Media & Proofs",
+          title: m.title,
+          subtitle: `${m.date} • ${m.category.toUpperCase()}`,
+          tab: "media",
+          imageUrl: m.mimeType === "application/pdf" ? undefined : m.url,
+        });
+      }
+    }
+
+    // Section entries
+    for (const se of db.sectionEntries) {
+      if (
+        se.title.toLowerCase().includes(q) ||
+        se.notes.toLowerCase().includes(q) ||
+        se.date.includes(q)
+      ) {
+        const targetTab: TabId =
+          se.section === "house104"
+            ? "house"
+            : se.section === "house102"
+              ? "house102"
+              : se.section === "gas"
+                ? "gas"
+                : se.section === "appliances"
+                  ? "appliances"
+                  : se.section === "wagonr"
+                    ? "wagonr"
+                    : "electricity";
+        hits.push({
+          id: `se-${se.id}`,
+          section: se.section.toUpperCase(),
+          title: se.title,
+          subtitle: se.date,
+          tab: targetTab,
+        });
+      }
+    }
+
+    return hits.slice(0, 12);
+  })();
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
       {/* Mobile overlay */}
@@ -468,6 +665,18 @@ export function HomeHubApp() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              onClick={() => {
+                setGlobalQuery("");
+                setGlobalSearchOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-600 cursor-pointer"
+              title="Search across entire app"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Search app...</span>
+            </button>
+
             {/* Role Indicator */}
             <div
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border whitespace-nowrap ${
@@ -662,6 +871,76 @@ export function HomeHubApp() {
           })}
         </nav>
       </div>
+
+      {/* Global App Search Modal */}
+      {globalSearchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 backdrop-blur-sm p-4 pt-16 sm:pt-24"
+          onClick={() => setGlobalSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200">
+              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+              <input
+                autoFocus
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="Search across O-104, O-102, Gas, WagonR, Appliances, Media..."
+                className="flex-1 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                onClick={() => setGlobalSearchOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto p-2">
+              {!globalQuery.trim() ? (
+                <div className="p-6 text-center text-xs text-slate-400">
+                  Try searching: &ldquo;Daikin&rdquo;, &ldquo;DL12CJ0818&rdquo;,
+                  &ldquo;Sonia&rdquo;, &ldquo;UTRN&rdquo;, &ldquo;Gym&rdquo;,
+                  &ldquo;Bosch&rdquo;, or a neighbour&rsquo;s name
+                </div>
+              ) : globalResults.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No matches found for &ldquo;{globalQuery}&rdquo;.
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {globalResults.map((hit) => (
+                    <button
+                      key={hit.id}
+                      onClick={() => {
+                        setActiveTab(hit.tab);
+                        setGlobalSearchOpen(false);
+                        if (hit.imageUrl) openLightbox(hit.imageUrl);
+                      }}
+                      className="w-full text-left rounded-xl hover:bg-slate-100 px-3 py-2.5 flex items-center justify-between gap-3 transition cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 truncate">
+                          {hit.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {hit.subtitle}
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                        {hit.section}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Switch to Admin Modal */}
       {showAdminSwitch && (

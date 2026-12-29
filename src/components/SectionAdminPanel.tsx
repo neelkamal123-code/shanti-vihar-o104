@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Image as ImageIcon,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
 } from "lucide-react";
 import type {
   HomeDb,
@@ -40,7 +42,14 @@ export function SectionAdminPanel({
   onOpenLightbox,
 }: SectionAdminPanelProps) {
   const isAdmin = role === "admin";
-  const entries = (db.sectionEntries || []).filter((e) => e.section === section);
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const entries = (db.sectionEntries || [])
+    .filter((e) => e.section === section)
+    .sort((a, b) =>
+      sortOrder === "desc"
+        ? b.date.localeCompare(a.date)
+        : a.date.localeCompare(b.date),
+    );
 
   const [openMode, setOpenMode] = useState<"closed" | "ai" | "manual">("closed");
   const [file, setFile] = useState<File | null>(null);
@@ -200,30 +209,52 @@ export function SectionAdminPanel({
           </p>
         </div>
 
-        {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {entries.length > 1 && (
             <button
-              onClick={() => {
-                resetForm();
-                setOpenMode(openMode === "ai" ? "closed" : "ai");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+              onClick={() =>
+                setSortOrder((s) => (s === "desc" ? "asc" : "desc"))
+              }
+              className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              title={
+                sortOrder === "desc"
+                  ? "Newest to Oldest (click to switch)"
+                  : "Oldest to Newest (click to switch)"
+              }
+              aria-label="Toggle sort order"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              Parse with AI (Image / PDF / Note)
+              {sortOrder === "desc" ? (
+                <ArrowDownWideNarrow className="h-4 w-4" />
+              ) : (
+                <ArrowUpNarrowWide className="h-4 w-4" />
+              )}
             </button>
-            <button
-              onClick={() => {
-                resetForm();
-                setOpenMode(openMode === "manual" ? "closed" : "manual");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-800 transition cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Note / PDF / Image
-            </button>
-          </div>
-        )}
+          )}
+          {isAdmin && (
+            <>
+              <button
+                onClick={() => {
+                  resetForm();
+                  setOpenMode(openMode === "ai" ? "closed" : "ai");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Parse with AI (Image / PDF / Note)
+              </button>
+              <button
+                onClick={() => {
+                  resetForm();
+                  setOpenMode(openMode === "manual" ? "closed" : "manual");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-800 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Note / PDF / Image
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {error && (

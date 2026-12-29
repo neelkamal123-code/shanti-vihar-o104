@@ -17,6 +17,11 @@ import {
   X,
   FolderUp,
   Car,
+  Search,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, O104RoomTag, UserRole } from "@/lib/types";
 
@@ -121,6 +126,11 @@ export function MediaGalleryTab({
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Destination prompt when dropping/selecting files while on "All Media" or "O-104 Media -> All"
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -176,10 +186,76 @@ export function MediaGalleryTab({
         ? O102_ROOM_FILTERS
         : O104_ROOM_FILTERS;
 
-  const visibleItems =
+  const roomFiltered =
     hasSubFilters && activeRoom !== "all_rooms"
       ? categoryFiltered.filter((i) => i.roomTag === activeRoom)
       : categoryFiltered;
+
+  const q = searchQuery.trim().toLowerCase();
+  const visibleItems = roomFiltered
+    .filter((i) => {
+      if (!q) return true;
+      const roomLabel =
+        ALL_SUB_LABELS.find((r) => r.id === i.roomTag)?.label || "";
+      return (
+        i.title.toLowerCase().includes(q) ||
+        i.date.toLowerCase().includes(q) ||
+        i.subtitle.toLowerCase().includes(q) ||
+        roomLabel.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) =>
+      sortOrder === "desc"
+        ? b.date.localeCompare(a.date)
+        : a.date.localeCompare(b.date),
+    );
+
+  const deletableVisibleIds = visibleItems
+    .map((i) => i.standaloneId)
+    .filter((id): id is string => Boolean(id));
+
+  const allDeletableSelected =
+    deletableVisibleIds.length > 0 &&
+    deletableVisibleIds.every((id) => selectedIds.includes(id));
+
+  function toggleSelectId(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
+
+  function handleSelectAllToggle() {
+    if (allDeletableSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(deletableVisibleIds);
+    }
+  }
+
+  async function handleBulkDelete() {
+    if (selectedIds.length === 0) return;
+    if (
+      !confirm(
+        `Delete ${selectedIds.length} selected file${selectedIds.length > 1 ? "s" : ""}?`,
+      )
+    )
+      return;
+    setBulkDeleting(true);
+    try {
+      const res = await fetch(
+        `/api/media?ids=${encodeURIComponent(selectedIds.join(","))}`,
+        { method: "DELETE" },
+      );
+      const data = (await res.json()) as { db?: HomeDb };
+      if (res.ok && data.db) {
+        onDbChange(data.db);
+        setSelectedIds([]);
+        setSelectMode(false);
+      }
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
 
   const counts = {
     o104: allItems.filter((i) => i.category === "o104").length,
@@ -320,38 +396,115 @@ export function MediaGalleryTab({
         )}
       </div>
 
-      {/* Category Sub-Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {CATEGORY_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeCat === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setActiveCat(tab.id);
-                setActiveRoom("all_rooms");
-              }}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                active
-                  ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                  : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+      {/* Category Sub-Tabs + Search, Sort & Bulk Select Bar */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {CATEGORY_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeCat === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveCat(tab.id);
+                  setActiveRoom("all_rooms");
+                  setSelectedIds([]);
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                   active
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-slate-600"
+                    ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
                 }`}
               >
-                {counts[tab.id]}
-              </span>
-            </button>
-          );
-        })}
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {counts[tab.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search + Icon-only Sort + Admin Multi-Select Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search images, PDFs, rooms, dates..."
+              className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            onClick={() => setSortOrder((s) => (s === "desc" ? "asc" : "desc"))}
+            className="p-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer shrink-0"
+            title={
+              sortOrder === "desc"
+                ? "Newest to Oldest (click to switch)"
+                : "Oldest to Newest (click to switch)"
+            }
+            aria-label="Toggle chronological sort order"
+          >
+            {sortOrder === "desc" ? (
+              <ArrowDownWideNarrow className="h-4 w-4" />
+            ) : (
+              <ArrowUpNarrowWide className="h-4 w-4" />
+            )}
+          </button>
+
+          {isAdmin && deletableVisibleIds.length > 0 && (
+            <>
+              <button
+                onClick={() => {
+                  setSelectMode((m) => !m);
+                  setSelectedIds([]);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  selectMode
+                    ? "bg-slate-900 text-white border-slate-900"
+                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                <CheckSquare className="h-3.5 w-3.5" />
+                {selectMode ? "Done" : "Select"}
+              </button>
+
+              {selectMode && (
+                <>
+                  <button
+                    onClick={handleSelectAllToggle}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-800 cursor-pointer"
+                  >
+                    {allDeletableSelected ? "Deselect All" : "Select All"} (
+                    {deletableVisibleIds.length})
+                  </button>
+
+                  {selectedIds.length > 0 && (
+                    <button
+                      onClick={handleBulkDelete}
+                      disabled={bulkDeleting}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {bulkDeleting
+                        ? "Deleting..."
+                        : `Delete (${selectedIds.length})`}
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* O-104 / O-102 / WagonR Sub-Filters */}
@@ -453,16 +606,48 @@ export function MediaGalleryTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleItems.map((item) => {
             const isPdf = item.mimeType === "application/pdf";
+            const isSelectable = isAdmin && Boolean(item.standaloneId);
+            const isSelected = Boolean(
+              item.standaloneId && selectedIds.includes(item.standaloneId),
+            );
             return (
               <div
                 key={item.id}
-                className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-emerald-400 shadow-sm transition"
+                onClick={() => {
+                  if (selectMode && isSelectable && item.standaloneId) {
+                    toggleSelectId(item.standaloneId);
+                  }
+                }}
+                className={`group relative rounded-2xl border bg-white overflow-hidden shadow-sm transition ${
+                  isSelected
+                    ? "border-indigo-500 ring-2 ring-indigo-500/30"
+                    : "border-slate-200 hover:border-emerald-400"
+                } ${selectMode && isSelectable ? "cursor-pointer" : ""}`}
               >
+                {selectMode && isSelectable && item.standaloneId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleSelectId(item.standaloneId!);
+                    }}
+                    className="absolute top-2.5 left-2.5 z-10 p-1 rounded-lg bg-white/95 shadow border border-slate-200 text-indigo-600 cursor-pointer"
+                  >
+                    {isSelected ? (
+                      <CheckSquare className="h-4 w-4" />
+                    ) : (
+                      <Square className="h-4 w-4 text-slate-400" />
+                    )}
+                  </button>
+                )}
                 {isPdf ? (
                   <a
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={(e) => {
+                      if (selectMode && isSelectable) e.preventDefault();
+                    }}
                     className="aspect-[4/3] bg-rose-50 flex flex-col items-center justify-center gap-2 text-rose-700 hover:bg-rose-100/70 transition"
                   >
                     <FileText className="h-10 w-10" />
@@ -473,7 +658,9 @@ export function MediaGalleryTab({
                   </a>
                 ) : (
                   <div
-                    onClick={() => onOpenLightbox(item.url)}
+                    onClick={() => {
+                      if (!selectMode) onOpenLightbox(item.url);
+                    }}
                     className="aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}

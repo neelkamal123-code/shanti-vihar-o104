@@ -91,12 +91,34 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
   const { searchParams } = new URL(req.url);
-  const id = searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "Missing id." }, { status: 400 });
+  const singleId = searchParams.get("id");
+  const multiIdsParam = searchParams.get("ids");
+  let idsToDelete: string[] = [];
+
+  if (multiIdsParam) {
+    idsToDelete = multiIdsParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } else if (singleId) {
+    idsToDelete = [singleId];
+  } else {
+    try {
+      const body = (await req.json()) as { ids?: string[] };
+      if (Array.isArray(body.ids)) {
+        idsToDelete = body.ids.filter(Boolean);
+      }
+    } catch {
+      // ignore empty body
+    }
   }
+
+  if (idsToDelete.length === 0) {
+    return NextResponse.json({ error: "Missing id(s)." }, { status: 400 });
+  }
+  const idSet = new Set(idsToDelete);
   const db = await readDb();
-  db.mediaItems = db.mediaItems.filter((m) => m.id !== id);
+  db.mediaItems = db.mediaItems.filter((m) => !idSet.has(m.id));
   await writeDb(db);
-  return NextResponse.json({ db: await readDb() });
+  return NextResponse.json({ deletedCount: idsToDelete.length, db: await readDb() });
 }

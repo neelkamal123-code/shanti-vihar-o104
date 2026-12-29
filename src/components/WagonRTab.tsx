@@ -13,6 +13,8 @@ import {
   Image as ImageIcon,
   ArrowRight,
   Calendar,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
 } from "lucide-react";
 import type { HomeDb, UserRole, WagonRTimelineEvent } from "@/lib/types";
 import { SectionAdminPanel } from "./SectionAdminPanel";
@@ -66,6 +68,7 @@ export function WagonRTab({
   const car = db.wagonR;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   function copyText(key: string, val: string) {
     navigator.clipboard.writeText(val);
@@ -74,7 +77,11 @@ export function WagonRTab({
   }
 
   const orderedTimeline = [...car.timeline]
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) =>
+      sortOrder === "asc"
+        ? a.date.localeCompare(b.date)
+        : b.date.localeCompare(a.date),
+    )
     .filter((e) => (filter === "all" ? true : e.category === filter));
 
   return (
@@ -279,7 +286,25 @@ export function WagonRTab({
               services, tyres, battery &amp; insurance
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              onClick={() =>
+                setSortOrder((s) => (s === "desc" ? "asc" : "desc"))
+              }
+              className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              title={
+                sortOrder === "desc"
+                  ? "Newest to Oldest (click to switch)"
+                  : "Oldest to Newest (click to switch)"
+              }
+              aria-label="Toggle chronological sort order"
+            >
+              {sortOrder === "desc" ? (
+                <ArrowDownWideNarrow className="h-4 w-4" />
+              ) : (
+                <ArrowUpNarrowWide className="h-4 w-4" />
+              )}
+            </button>
             {[
               { id: "all", label: "All" },
               { id: "service", label: "Service" },

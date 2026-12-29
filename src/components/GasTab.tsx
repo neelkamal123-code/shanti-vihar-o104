@@ -23,6 +23,8 @@ import {
   MapPin,
   Hash,
   Wand2,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
 } from "lucide-react";
 import type { GasEvent, GasEventCategory, HomeDb, UserRole } from "@/lib/types";
 import { AiParserModal } from "./AiParserModal";
@@ -79,6 +81,7 @@ export function GasTab({
   const isAdmin = role === "admin";
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const [modalMode, setModalMode] = useState<"ai" | "manual" | null>(null);
 
   // Admin Natural-Language Quick Command Bar
@@ -142,16 +145,27 @@ export function GasTab({
     (e) => e.category === "recharge" && e.a2aSynced === false,
   );
 
-  const filteredEvents = db.gasEvents.filter((e) => {
-    if (filter === "all") return true;
-    if (filter === "sms")
-      return (
-        e.category === "sms_event" ||
-        e.category === "meter_reading" ||
-        Boolean(e.rawSms)
-      );
-    return e.category === filter;
-  });
+  const filteredEvents = db.gasEvents
+    .filter((e) => {
+      if (filter === "all") return true;
+      if (filter === "sms")
+        return (
+          e.category === "sms_event" ||
+          e.category === "meter_reading" ||
+          Boolean(e.rawSms)
+        );
+      return e.category === filter;
+    })
+    .sort((a, b) => {
+      const cmp =
+        sortOrder === "desc"
+          ? b.date.localeCompare(a.date)
+          : a.date.localeCompare(b.date);
+      if (cmp !== 0) return cmp;
+      return sortOrder === "desc"
+        ? (b.createdAt || "").localeCompare(a.createdAt || "")
+        : (a.createdAt || "").localeCompare(b.createdAt || "");
+    });
 
   async function handleRunNlCommand(e: React.FormEvent) {
     e.preventDefault();
@@ -761,7 +775,25 @@ export function GasTab({
               &amp; Secure Meters SMS logs
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              onClick={() =>
+                setSortOrder((s) => (s === "desc" ? "asc" : "desc"))
+              }
+              className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              title={
+                sortOrder === "desc"
+                  ? "Newest to Oldest (click to switch)"
+                  : "Oldest to Newest (click to switch)"
+              }
+              aria-label="Toggle chronological sort order"
+            >
+              {sortOrder === "desc" ? (
+                <ArrowDownWideNarrow className="h-4 w-4" />
+              ) : (
+                <ArrowUpNarrowWide className="h-4 w-4" />
+              )}
+            </button>
             {[
               { id: "all", label: "All" },
               { id: "recharge", label: "Recharges" },
