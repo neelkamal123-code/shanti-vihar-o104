@@ -249,6 +249,9 @@ export interface WagonRInsurance {
   premium: string;
   idv: string;
   active?: boolean;
+  documentUrl?: string;
+  documentName?: string;
+  documentMimeType?: string;
 }
 
 export interface WagonRPucInfo {
