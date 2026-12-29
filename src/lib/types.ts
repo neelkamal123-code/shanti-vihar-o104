@@ -98,8 +98,69 @@ export interface HomeInfo {
   biodataAppUrl: string;
 }
 
+export interface NeighbourEntry {
+  id: string;
+  flat: string;
+  name: string;
+  notes?: string;
+}
+
+export interface FlatProjectInfo {
+  code: string;
+  description: string;
+}
+
+export interface HouseSummaryInfo {
+  totalArea: string;
+  extraDimensions: string[];
+  commonArea: string;
+  carpetWithBalcony: string;
+  carpetWithoutBalcony: string;
+  carParking: string;
+  twoWheelerParking: string;
+  room01Size: string;
+  viharaClubWifi: string;
+  maintenanceMonthly: string;
+  billsSiteUrl: string;
+  neighbours: NeighbourEntry[];
+  flatProjects: FlatProjectInfo[];
+}
+
+export interface MeasurementEntry {
+  id: string;
+  group: "appliances" | "furniture" | "vents";
+  label: string;
+  dimensions: string;
+  notes?: string;
+}
+
+export interface AppliancePurchase {
+  id: string;
+  brand: string;
+  model: string;
+  specs: string;
+  quantity: number;
+  dimensions: string;
+  vendor: string;
+  invoiceNo: string;
+  purchaseDate: string;
+  deliveryDate: string;
+  unitPrice: number;
+  grandTotal: number;
+  paymentNotes: string;
+  installationDate: string;
+  installers: string;
+  installationBreakdown: { item: string; amount: number }[];
+  installationTotal: number;
+  notes: string;
+  images: string[];
+}
+
 export interface HomeDb {
   homeInfo: HomeInfo;
+  houseSummary: HouseSummaryInfo;
+  measurements: MeasurementEntry[];
+  appliancePurchases: AppliancePurchase[];
   gasAccount: GasAccountInfo;
   gasEvents: GasEvent[];
   mediaItems: MediaItem[];

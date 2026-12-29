@@ -5,7 +5,10 @@ import {
   getSession,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
+import { readDb, sanitizeDbForRole } from "@/lib/db";
 import type { UserRole } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -22,10 +25,12 @@ export async function POST(req: Request) {
 
     if (targetRole === "family") {
       const token = createSessionToken("family");
-      const res = NextResponse.json({ authenticated: true, role: "family" });
+      const db = sanitizeDbForRole(await readDb(), "family");
+      const res = NextResponse.json({ authenticated: true, role: "family", db });
       res.cookies.set(SESSION_COOKIE_NAME, token, {
         httpOnly: true,
         sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
         path: "/",
         maxAge: 60 * 60 * 24 * 7,
       });
@@ -40,10 +45,12 @@ export async function POST(req: Request) {
         );
       }
       const token = createSessionToken("admin");
-      const res = NextResponse.json({ authenticated: true, role: "admin" });
+      const db = sanitizeDbForRole(await readDb(), "admin");
+      const res = NextResponse.json({ authenticated: true, role: "admin", db });
       res.cookies.set(SESSION_COOKIE_NAME, token, {
         httpOnly: true,
         sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
         path: "/",
         maxAge: 60 * 60 * 24 * 7,
       });

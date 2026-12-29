@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Home,
+  Building,
   Flame,
   Zap,
   Ruler,
@@ -18,15 +19,19 @@ import {
   Loader2,
   AlertCircle,
   HeartHandshake,
+  RefreshCw,
 } from "lucide-react";
 import type { HomeDb, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
+import { HouseSummaryTab } from "./HouseSummaryTab";
 import { GasTab } from "./GasTab";
+import { AppliancesTab } from "./AppliancesTab";
 import { AiStudioTab } from "./AiStudioTab";
 import { MediaGalleryTab } from "./MediaGalleryTab";
 import { VaultTab } from "./VaultTab";
 
 type TabId =
+  | "house"
   | "gas"
   | "electricity"
   | "appliances"
@@ -38,6 +43,7 @@ export function HomeHubApp() {
   const [authChecked, setAuthChecked] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [db, setDb] = useState<HomeDb | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState<TabId>("gas");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -48,25 +54,50 @@ export function HomeHubApp() {
   const [switching, setSwitching] = useState(false);
 
   async function loadHomeDb() {
-    const res = await fetch("/api/home");
-    if (res.ok) {
+    setLoadError("");
+    try {
+      const res = await fetch("/api/home", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        setRole(null);
+        setDb(null);
+        return;
+      }
+      if (!res.ok) {
+        setLoadError("Could not load home data. Please retry.");
+        return;
+      }
       const data = (await res.json()) as HomeDb;
       setDb(data);
+    } catch {
+      setLoadError("Network error while loading home data.");
     }
   }
 
   useEffect(() => {
     async function init() {
       try {
-        const res = await fetch("/api/auth/me");
+        const res = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
         const data = (await res.json()) as {
           authenticated: boolean;
           role: UserRole | null;
+          db?: HomeDb | null;
         };
         if (data.authenticated && data.role) {
           setRole(data.role);
-          await loadHomeDb();
+          if (data.db) {
+            setDb(data.db);
+          } else {
+            await loadHomeDb();
+          }
         }
+      } catch {
+        // Fallback to auth gate
       } finally {
         setAuthChecked(true);
       }
@@ -74,9 +105,13 @@ export function HomeHubApp() {
     init();
   }, []);
 
-  async function handleAuthenticated(newRole: UserRole) {
+  async function handleAuthenticated(newRole: UserRole, initialDb: HomeDb | null) {
     setRole(newRole);
-    await loadHomeDb();
+    if (initialDb) {
+      setDb(initialDb);
+    } else {
+      await loadHomeDb();
+    }
   }
 
   async function handleSwitchToAdmin(e: React.FormEvent) {
@@ -87,16 +122,22 @@ export function HomeHubApp() {
       const res = await fetch("/api/auth/switch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
         body: JSON.stringify({ targetRole: "admin", password: adminPassword }),
       });
-      const data = (await res.json()) as { role?: UserRole; error?: string };
+      const data = (await res.json()) as {
+        role?: UserRole;
+        db?: HomeDb;
+        error?: string;
+      };
       if (!res.ok || data.role !== "admin") {
         setSwitchError(data.error || "Incorrect Admin password.");
       } else {
         setRole("admin");
+        if (data.db) setDb(data.db);
         setAdminPassword("");
         setShowAdminSwitch(false);
-        await loadHomeDb();
       }
     } finally {
       setSwitching(false);
@@ -107,18 +148,25 @@ export function HomeHubApp() {
     const res = await fetch("/api/auth/switch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
       body: JSON.stringify({ targetRole: "family" }),
     });
     if (res.ok) {
+      const data = (await res.json()) as { db?: HomeDb };
       setRole("family");
-      await loadHomeDb();
+      if (data.db) setDb(data.db);
     }
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
     setRole(null);
     setDb(null);
+    setLoadError("");
   }
 
   if (!authChecked) {
@@ -135,9 +183,35 @@ export function HomeHubApp() {
 
   if (!db) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 gap-2 text-sm">
-        <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
-        Loading Tower O-104 Home Hub...
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-600 gap-4 p-4">
+        {loadError ? (
+          <>
+            <div className="flex items-center gap-2 text-rose-600 text-sm font-medium">
+              <AlertCircle className="h-5 w-5" />
+              <span>{loadError}</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={loadHomeDb}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Back to Login
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 text-sm">
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+            Loading Tower O-104 Home Hub...
+          </div>
+        )}
       </div>
     );
   }
@@ -148,14 +222,15 @@ export function HomeHubApp() {
     icon: React.ComponentType<{ className?: string }>;
     badge?: string;
   }[] = [
+    { id: "house", label: "House O-104 Summary", icon: Building, badge: "New" },
     { id: "gas", label: "Gas Connection (HCG)", icon: Flame, badge: "Live" },
-    { id: "electricity", label: "Electricity Meter", icon: Zap, badge: "Next" },
     {
       id: "appliances",
       label: "Appliances & Sizes",
       icon: Ruler,
-      badge: "Soon",
+      badge: "Live",
     },
+    { id: "electricity", label: "Electricity Meter", icon: Zap, badge: "Next" },
     { id: "media", label: "Media & Proofs", icon: ImageIcon },
     { id: "vault", label: "Credential Vault", icon: KeyRound },
     { id: "ai", label: "Gemini AI Studio", icon: Sparkles },
@@ -233,7 +308,9 @@ export function HomeHubApp() {
                     className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                       item.badge === "Live"
                         ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-500"
+                        : item.badge === "New"
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-slate-100 text-slate-500"
                     }`}
                   >
                     {item.badge}
@@ -348,6 +425,8 @@ export function HomeHubApp() {
 
         {/* Active Tab View */}
         <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+          {activeTab === "house" && <HouseSummaryTab db={db} />}
+
           {activeTab === "gas" && (
             <GasTab
               db={db}
@@ -363,33 +442,26 @@ export function HomeHubApp() {
                 <Zap className="h-6 w-6 text-amber-600" />
               </div>
               <h2 className="text-xl font-bold text-slate-900">
-                Electricity Meter Tab — Phase 2
+                Electricity Meter Tab — Next Phase
               </h2>
               <p className="text-sm text-slate-600 max-w-lg mx-auto">
                 Ready to add your Tower O-104 electricity meter (Grid + DG power
-                backup split, prepaid/postpaid recharges, society CAM bills, and
-                Gemini bill/meter photo OCR). You can already upload electricity
-                photos under <strong>Media &amp; Proofs → Electricity Meter</strong>.
+                backup split, prepaid/postpaid recharges, society CAM bills via{" "}
+                <a
+                  href={db.houseSummary.billsSiteUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-emerald-700 underline"
+                >
+                  libertyonline.com
+                </a>
+                , and Gemini bill/meter photo OCR).
               </p>
             </div>
           )}
 
           {activeTab === "appliances" && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-3">
-              <div className="h-12 w-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center mx-auto">
-                <Ruler className="h-6 w-6 text-sky-600" />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">
-                Appliances &amp; Room Measurements — Phase 3
-              </h2>
-              <p className="text-sm text-slate-600 max-w-lg mx-auto">
-                Will store room-by-room dimensions (curtains, balconies,
-                furniture), appliance specs (AC, RO, geyser, chimney, fridge),
-                serial numbers, warranty cards, and AMC service logs. You can
-                already upload photos under{" "}
-                <strong>Media &amp; Proofs → Appliances &amp; Sizes</strong>.
-              </p>
-            </div>
+            <AppliancesTab db={db} onOpenLightbox={setLightboxUrl} />
           )}
 
           {activeTab === "media" && (

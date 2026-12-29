@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Home, Lock, ShieldCheck, Users, AlertCircle } from "lucide-react";
-import type { UserRole } from "@/lib/types";
+import type { HomeDb, UserRole } from "@/lib/types";
 
 interface AuthGateProps {
-  onAuthenticated: (role: UserRole) => void;
+  onAuthenticated: (role: UserRole, db: HomeDb | null) => void;
 }
 
 export function AuthGate({ onAuthenticated }: AuthGateProps) {
@@ -22,20 +22,23 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
         body: JSON.stringify({ code: code.trim() }),
       });
       const data = (await res.json()) as {
         authenticated?: boolean;
         role?: UserRole;
+        db?: HomeDb;
         error?: string;
       };
       if (!res.ok || !data.authenticated || !data.role) {
         setError(data.error || "Invalid PIN or Admin password.");
       } else {
-        onAuthenticated(data.role);
+        onAuthenticated(data.role, data.db || null);
       }
     } catch {
-      setError("Could not connect to server.");
+      setError("Could not connect to server. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -101,8 +104,8 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
               Family Mode
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Default PIN access. View balances, timeline, photos &amp; published
-              AI summary.
+              Default PIN access. View house summary, balances, timeline, photos
+              &amp; published AI summary.
             </p>
           </div>
           <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3">

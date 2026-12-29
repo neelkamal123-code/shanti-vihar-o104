@@ -1,23 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
-import { readDb, writeDb } from "@/lib/db";
+import { readDb, sanitizeDbForRole, writeDb } from "@/lib/db";
 import type { GasAccountInfo } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await requireRole("family");
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const db = await readDb();
-  if (session.role === "family" && !db.aiSummary.visibleToFamily) {
-    return NextResponse.json({
-      ...db,
-      aiSummary: {
-        ...db.aiSummary,
-        content: "",
-      },
-    });
-  }
+  const db = sanitizeDbForRole(await readDb(), session.role);
   return NextResponse.json(db);
 }
 

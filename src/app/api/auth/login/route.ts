@@ -5,7 +5,10 @@ import {
   getFamilyPin,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
+import { readDb, sanitizeDbForRole } from "@/lib/db";
 import type { UserRole } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
@@ -27,12 +30,14 @@ export async function POST(req: Request) {
     }
 
     const token = createSessionToken(role);
-    const res = NextResponse.json({ authenticated: true, role });
+    const db = sanitizeDbForRole(await readDb(), role);
+    const res = NextResponse.json({ authenticated: true, role, db });
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7,
     });
     return res;
   } catch {

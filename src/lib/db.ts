@@ -2,12 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { getStore } from "@netlify/blobs";
 import { INITIAL_HOME_DB } from "./seed";
-import type { HomeDb } from "./types";
+import type { HomeDb, UserRole } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const BLOB_STORE_NAME = "shanti-vihar-o104-data";
-const BLOB_DB_KEY = "home-db-v1";
+const BLOB_DB_KEY = "home-db-v2";
 
 export function isNetlifyRuntime(): boolean {
   return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
@@ -16,11 +16,26 @@ export function isNetlifyRuntime(): boolean {
 function hydrateDb(raw: Partial<HomeDb>): HomeDb {
   const merged: HomeDb = {
     homeInfo: { ...INITIAL_HOME_DB.homeInfo, ...(raw.homeInfo || {}) },
+    houseSummary: {
+      ...INITIAL_HOME_DB.houseSummary,
+      ...(raw.houseSummary || {}),
+    },
+    measurements:
+      Array.isArray(raw.measurements) && raw.measurements.length > 0
+        ? raw.measurements
+        : INITIAL_HOME_DB.measurements,
+    appliancePurchases:
+      Array.isArray(raw.appliancePurchases) && raw.appliancePurchases.length > 0
+        ? raw.appliancePurchases
+        : INITIAL_HOME_DB.appliancePurchases,
     gasAccount: { ...INITIAL_HOME_DB.gasAccount, ...(raw.gasAccount || {}) },
     gasEvents: Array.isArray(raw.gasEvents)
       ? raw.gasEvents
       : INITIAL_HOME_DB.gasEvents,
-    mediaItems: Array.isArray(raw.mediaItems) ? raw.mediaItems : [],
+    mediaItems:
+      Array.isArray(raw.mediaItems) && raw.mediaItems.length > 0
+        ? raw.mediaItems
+        : INITIAL_HOME_DB.mediaItems,
     aiSummary: { ...INITIAL_HOME_DB.aiSummary, ...(raw.aiSummary || {}) },
   };
   merged.gasEvents = [...merged.gasEvents].sort((a, b) => {
@@ -29,6 +44,19 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     return (b.createdAt || "").localeCompare(a.createdAt || "");
   });
   return merged;
+}
+
+export function sanitizeDbForRole(db: HomeDb, role: UserRole): HomeDb {
+  if (role === "family" && !db.aiSummary.visibleToFamily) {
+    return {
+      ...db,
+      aiSummary: {
+        ...db.aiSummary,
+        content: "",
+      },
+    };
+  }
+  return db;
 }
 
 function ensureLocalDbFile(): void {
@@ -40,15 +68,25 @@ function ensureLocalDbFile(): void {
   }
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return await Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Blob read timeout")), ms),
+    ),
+  ]);
+}
+
 export async function readDb(): Promise<HomeDb> {
   if (isNetlifyRuntime()) {
     try {
       const store = getStore(BLOB_STORE_NAME);
-      const data = (await store.get(BLOB_DB_KEY, {
-        type: "json",
-      })) as Partial<HomeDb> | null;
+      const data = (await withTimeout(
+        store.get(BLOB_DB_KEY, { type: "json" }),
+        2500,
+      )) as Partial<HomeDb> | null;
       if (data) return hydrateDb(data);
-      await store.setJSON(BLOB_DB_KEY, INITIAL_HOME_DB);
+      // Fast path: return seed immediately without blocking cold read on a write
       return hydrateDb(INITIAL_HOME_DB);
     } catch {
       return hydrateDb(INITIAL_HOME_DB);
