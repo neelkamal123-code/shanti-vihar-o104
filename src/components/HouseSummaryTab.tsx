@@ -112,7 +112,7 @@ export function HouseSummaryTab({
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
             <div className="text-[11px] font-semibold text-emerald-800">
               Total Area
@@ -167,7 +167,7 @@ export function HouseSummaryTab({
       </div>
 
       {/* Parking, Maintenance & Club Wi-Fi */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <Car className="h-4 w-4 text-sky-600" />

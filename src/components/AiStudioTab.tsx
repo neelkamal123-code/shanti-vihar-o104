@@ -211,7 +211,7 @@ export function AiStudioTab({ db, role, onDbChange }: AiStudioTabProps) {
       </div>
 
       {/* Chat Transcript */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col h-[520px]">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col h-[calc(100dvh-280px)] min-h-[380px] sm:h-[520px]">
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {messages.map((m, idx) => (
             <div

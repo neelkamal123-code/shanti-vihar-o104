@@ -261,7 +261,7 @@ export function HomeHubApp() {
   const isAdmin = role === "admin";
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
@@ -417,25 +417,29 @@ export function HomeHubApp() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xl px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 active:bg-slate-100 shrink-0"
+              aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="hidden sm:block">
-              <span className="text-xs font-medium text-slate-500">
+            <div className="min-w-0">
+              <div className="sm:hidden text-xs font-bold text-slate-900 truncate">
+                O-104 • Shanti Vihar
+              </div>
+              <span className="hidden sm:block text-xs font-medium text-slate-500 truncate">
                 {db.homeInfo.society}, {db.homeInfo.sector}, {db.homeInfo.city}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Role Indicator */}
             <div
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border whitespace-nowrap ${
                 isAdmin
                   ? "bg-amber-50 text-amber-800 border-amber-200"
                   : "bg-emerald-50 text-emerald-800 border-emerald-200"
@@ -444,12 +448,14 @@ export function HomeHubApp() {
               {isAdmin ? (
                 <>
                   <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                  Admin Mode
+                  <span>Admin</span>
+                  <span className="hidden sm:inline">Mode</span>
                 </>
               ) : (
                 <>
                   <Users className="h-3.5 w-3.5 text-emerald-600" />
-                  Family Mode
+                  <span>Family</span>
+                  <span className="hidden sm:inline">Mode</span>
                 </>
               )}
             </div>
@@ -457,9 +463,9 @@ export function HomeHubApp() {
             {isAdmin ? (
               <button
                 onClick={handleSwitchToFamily}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
               >
-                Switch to Family
+                Family
               </button>
             ) : (
               <button
@@ -468,15 +474,15 @@ export function HomeHubApp() {
                   setAdminPassword("");
                   setShowAdminSwitch(true);
                 }}
-                className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] sm:text-xs font-semibold text-amber-800 cursor-pointer whitespace-nowrap"
               >
-                Admin Login
+                Admin
               </button>
             )}
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
+              className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
               title="Lock site"
             >
               <Lock className="h-3.5 w-3.5" />
@@ -485,8 +491,8 @@ export function HomeHubApp() {
           </div>
         </header>
 
-        {/* Active Tab View */}
-        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+        {/* Active Tab View (extra bottom padding on mobile for bottom nav) */}
+        <main className="flex-1 px-3 py-4 sm:p-6 pb-24 lg:pb-6 max-w-6xl w-full mx-auto">
           {activeTab === "house" && (
             <HouseSummaryTab
               db={db}
@@ -506,6 +512,10 @@ export function HomeHubApp() {
               role={role}
               onDbChange={setDb}
               onOpenLightbox={setLightboxUrl}
+              onOpenO102Images={() => {
+                setMediaInitialCat("o102");
+                setActiveTab("media");
+              }}
             />
           )}
 
@@ -577,6 +587,36 @@ export function HomeHubApp() {
             <AiStudioTab db={db} role={role} onDbChange={setDb} />
           )}
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-lg px-2 py-1.5 grid grid-cols-5 gap-1">
+          {[
+            { id: "house" as TabId, label: "O-104", icon: Building },
+            { id: "house102" as TabId, label: "O-102", icon: Key },
+            { id: "gas" as TabId, label: "Gas", icon: Flame },
+            { id: "media" as TabId, label: "Media", icon: ImageIcon },
+            { id: "ai" as TabId, label: "AI", icon: Sparkles },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition cursor-pointer ${
+                  active
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "text-slate-500 active:bg-slate-100"
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 mb-0.5 ${active ? "text-emerald-600" : "text-slate-400"}`}
+                />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Switch to Admin Modal */}
