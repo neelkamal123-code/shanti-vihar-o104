@@ -114,7 +114,10 @@ export function AiParserModal({ mode, onClose, onSaved }: AiParserModalProps) {
 
       const d = data.draft;
       setModelUsed(data.modelUsed || "gemini");
-      setUploadedImageUrl(data.uploadedImageUrl || null);
+      // Do NOT save AI-parsed images
+      setUploadedImageUrl(null);
+      setFile(null);
+      setPreviewUrl(null);
       setDate(d.date || new Date().toISOString().slice(0, 10));
       setTime(d.time || "");
       setCategory(d.category || "note");

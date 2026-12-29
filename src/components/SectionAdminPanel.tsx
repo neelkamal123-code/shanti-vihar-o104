@@ -22,6 +22,7 @@ import type {
   ParsedSectionEntryDraft,
   SectionAttachment,
   SectionKey,
+  SectionSummaryUpdates,
   UserRole,
 } from "@/lib/types";
 
@@ -69,6 +70,9 @@ export function SectionAdminPanel({
   const [parsedByAi, setParsedByAi] = useState(false);
   const [confidenceNote, setConfidenceNote] = useState("");
   const [modelUsed, setModelUsed] = useState("");
+  const [summaryUpdates, setSummaryUpdates] =
+    useState<SectionSummaryUpdates | null>(null);
+  const [applyToSummary, setApplyToSummary] = useState(true);
 
   function resetForm() {
     setFiles([]);
@@ -81,6 +85,8 @@ export function SectionAdminPanel({
     setParsedByAi(false);
     setConfidenceNote("");
     setModelUsed("");
+    setSummaryUpdates(null);
+    setApplyToSummary(true);
     setError("");
   }
 
@@ -127,10 +133,11 @@ export function SectionAdminPanel({
       setNotes(data.draft.notes || "");
       setConfidenceNote(data.draft.confidenceNote || "");
       setModelUsed(data.modelUsed || "gemini");
-      if (Array.isArray(data.attachments) && data.attachments.length > 0) {
-        setAttachments(data.attachments);
-        setFiles([]);
-      }
+      setSummaryUpdates(data.draft.summaryUpdates || null);
+      setApplyToSummary(Boolean(data.draft.summaryUpdates));
+      // Do NOT save AI-parsed images
+      setAttachments([]);
+      setFiles([]);
       setParsedByAi(true);
       setOpenMode("manual");
     } catch {
@@ -179,6 +186,7 @@ export function SectionAdminPanel({
           notes: notes.trim(),
           attachments: finalAttachments,
           parsedByAi,
+          summaryUpdates: applyToSummary ? summaryUpdates : null,
         }),
       });
       const data = (await res.json()) as { db?: HomeDb; error?: string };
@@ -303,7 +311,8 @@ export function SectionAdminPanel({
                   : "Drag & drop multiple images or PDFs here"}
               </span>
               <span className="text-[11px] text-slate-500 mt-0.5">
-                Or click to select multiple bills, PUC, receipts, PDFs
+                Images are read by AI only (not saved) &amp; new details merge
+                into your summary
               </span>
               <input
                 type="file"
@@ -388,8 +397,29 @@ export function SectionAdminPanel({
             <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
               <span>
-                <strong>Gemini ({modelUsed}):</strong> {confidenceNote}
+                <strong>Gemini ({modelUsed}):</strong> {confidenceNote} (Source
+                images were NOT saved.)
               </span>
+            </div>
+          )}
+
+          {summaryUpdates && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-950 space-y-1.5">
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={applyToSummary}
+                  onChange={(e) => setApplyToSummary(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-indigo-600"
+                />
+                <span>
+                  <strong className="text-indigo-800">
+                    Update Original Summary Automatically:
+                  </strong>{" "}
+                  {summaryUpdates.changesSummary ||
+                    "Merge newly extracted entries/details directly into the main summary & timeline."}
+                </span>
+              </label>
             </div>
           )}
 
@@ -545,6 +575,8 @@ export function SectionAdminPanel({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Saving...
                 </>
+              ) : summaryUpdates && applyToSummary ? (
+                "Save & Update Original Summary"
               ) : (
                 "Save Entry"
               )}

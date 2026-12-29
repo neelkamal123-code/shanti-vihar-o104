@@ -336,10 +336,49 @@ export interface ParsedGasEventDraft {
   confidenceNote?: string;
 }
 
+export interface SectionSummaryUpdates {
+  changesSummary?: string;
+  wagonRTimelineAdd?: Array<Omit<WagonRTimelineEvent, "id">>;
+  wagonRInsurancesAdd?: Array<Omit<WagonRInsurance, "id">>;
+  wagonRFields?: Partial<
+    Pick<
+      WagonRSummaryInfo,
+      | "boschValidUpto"
+      | "boschFirstServiceDate"
+      | "batterySummary"
+      | "rcValidUpto"
+      | "purchaseKm"
+    >
+  >;
+  measurementsAdd?: Array<Omit<MeasurementEntry, "id">>;
+  house102Fields?: Partial<House102SummaryInfo>;
+  houseSummaryFields?: Partial<
+    Pick<
+      HouseSummaryInfo,
+      | "maintenanceMonthly"
+      | "viharaClubWifi"
+      | "carParking"
+      | "twoWheelerParking"
+      | "room01Size"
+    >
+  >;
+  gasAccountFields?: Partial<
+    Pick<
+      GasAccountInfo,
+      | "physicalMeterBalance"
+      | "physicalBalanceUpdatedAt"
+      | "appBalance"
+      | "appBalanceUpdatedAt"
+    >
+  >;
+  gasEventsAdd?: Array<Omit<GasEvent, "id" | "createdAt" | "images">>;
+}
+
 export interface ParsedSectionEntryDraft {
   title: string;
   date: string;
   amount?: number | null;
   notes: string;
   confidenceNote?: string;
+  summaryUpdates?: SectionSummaryUpdates | null;
 }

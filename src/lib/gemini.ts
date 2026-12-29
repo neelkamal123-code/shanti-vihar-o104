@@ -136,19 +136,89 @@ export async function parseSectionEntryWithGemini(params: {
 }): Promise<{ draft: ParsedSectionEntryDraft; modelUsed: string }> {
   const today = new Date().toISOString().slice(0, 10);
   const fileCount = params.files?.length || 0;
+
+  const existingSectionData =
+    params.section === "wagonr"
+      ? params.contextDb.wagonR
+      : params.section === "house104"
+        ? params.contextDb.houseSummary
+        : params.section === "house102"
+          ? params.contextDb.house102Summary
+          : params.section === "appliances"
+            ? {
+                measurements: params.contextDb.measurements,
+                appliancePurchases: params.contextDb.appliancePurchases,
+              }
+            : params.section === "gas"
+              ? {
+                  gasAccount: params.contextDb.gasAccount,
+                  gasEvents: params.contextDb.gasEvents,
+                }
+              : {};
+
   const prompt = `You are a smart home & vehicle document parser for Tower O (Flats 104 & 102), Shanti Vihar, Sector 95, Gurugram (including Maruti Suzuki WagonR DL12CJ0818).
-Target section: "${params.section}" (house104 = O-104 summary/gym/society, house102 = O-102 rent ₹19,000 to Sonia Dagar, gas = HCG gas, appliances = appliances/measurements/bills, electricity = electricity meter/bills, wagonr = Car WagonR DL12CJ0818 PUC, insurance, Bosch service, tyres, battery, bills).
+Target section: "${params.section}".
+
+EXISTING ORIGINAL SUMMARY & RECORDS FOR THIS SECTION (DO NOT duplicate items already recorded here — ONLY extract what is NEW or UPDATED!):
+${JSON.stringify(existingSectionData, null, 2)}
 
 Analyze ALL ${fileCount > 0 ? `${fileCount} attached image/PDF file(s)` : "provided text"} and/or pasted notes.
-If multiple bills/documents are attached, combine all key details clearly in "notes" (itemized by document with dates, amounts, odometer KM, PUC/policy validity, invoice numbers, and vendor names) and sum the total amount if applicable.
+1. Extract every important detail (dates, amounts, odometer KM, PUC/policy validity, invoice numbers, vendor names, measurements, etc.).
+2. Compare against the EXISTING ORIGINAL SUMMARY above and populate "summaryUpdates" with ONLY NEW or CHANGED entries/fields so the original summary & chronological timeline get updated automatically!
+
 Return a pure JSON object (no markdown code fences):
 {
   "title": "short clear descriptive title",
   "date": "YYYY-MM-DD (default ${today} if not visible)",
   "amount": number or null,
-  "notes": "clean, detailed bullet/sentence summary of every important number, date, KM reading, validity date, name, dimension, or reference extracted",
-  "confidenceNote": "brief note on what was extracted clearly"
+  "notes": "clean, detailed itemized summary of all extracted info from the document(s)",
+  "confidenceNote": "brief note on what was read clearly",
+  "summaryUpdates": {
+    "changesSummary": "1-2 sentences describing what NEW or UPDATED items will be merged into the original summary (or 'No changes needed to existing summary' if everything is already there)",
+    "wagonRTimelineAdd": [
+      {
+        "date": "YYYY-MM-DD",
+        "displayDate": "DD MMM YYYY",
+        "category": "purchase | service | tyre | battery | insurance | rc | maintenance",
+        "title": "concise event title (e.g. PUC Certificate Renewed / Service Bill)",
+        "km": "optional e.g. 38200 KM",
+        "amount": "optional e.g. ₹100",
+        "details": "exact details extracted from the bill/PUC/receipt"
+      }
+    ],
+    "wagonRInsurancesAdd": [
+      {
+        "label": "e.g. 4th Insurance",
+        "provider": "insurer name",
+        "period": "DD MMM YYYY – DD MMM YYYY",
+        "premium": "₹...",
+        "idv": "₹...",
+        "active": true
+      }
+    ],
+    "wagonRFields": {
+      "boschValidUpto": "only if updated",
+      "batterySummary": "only if updated",
+      "rcValidUpto": "only if updated"
+    },
+    "measurementsAdd": [
+      {
+        "group": "appliances | furniture | vents",
+        "label": "item name",
+        "dimensions": "dimensions string",
+        "notes": "optional"
+      }
+    ],
+    "house102Fields": {},
+    "houseSummaryFields": {},
+    "gasAccountFields": {},
+    "gasEventsAdd": []
+  }
 }
+
+Rules:
+- Omit empty arrays/objects inside summaryUpdates if there is nothing new for that field.
+- Never duplicate an event that is already present in EXISTING ORIGINAL SUMMARY (same date & same service/tyre/insurance/recharge). If a bill adds new details (like PUC validity, invoice number, exact KM, or new bill item) that are NOT in the original summary, add a clear new timeline entry or update the relevant field!
 
 ${params.rawText ? `Admin-provided text/note:\n"""\n${params.rawText}\n"""` : "No extra text provided; extract everything from the attached image/PDF file(s)."}`;
 

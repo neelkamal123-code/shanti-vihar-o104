@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { readDb } from "@/lib/db";
 import { parseSectionEntryWithGemini } from "@/lib/gemini";
-import { saveUploadedImage } from "@/lib/media-store";
-import type { SectionAttachment, SectionKey } from "@/lib/types";
+import type { SectionKey } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -30,24 +29,25 @@ export async function POST(req: Request) {
           ? [singleFile]
           : [];
 
+    // Read files in memory ONLY for Gemini AI parsing — do NOT save them to disk or blobs
     const parsedFiles: Array<{
       base64: string;
       mimeType: string;
       name: string;
     }> = [];
-    const attachments: SectionAttachment[] = [];
 
     for (const file of incomingFiles) {
-      const saved = await saveUploadedImage(file, section);
+      const arrayBuffer = await file.arrayBuffer();
+      const base64 = Buffer.from(arrayBuffer).toString("base64");
+      const mimeType =
+        file.type ||
+        (file.name.toLowerCase().endsWith(".pdf")
+          ? "application/pdf"
+          : "image/jpeg");
       parsedFiles.push({
-        base64: saved.buffer.toString("base64"),
-        mimeType: saved.mimeType,
-        name: saved.originalName,
-      });
-      attachments.push({
-        url: saved.url,
-        name: saved.originalName,
-        mimeType: saved.mimeType,
+        base64,
+        mimeType,
+        name: file.name,
       });
     }
 
@@ -68,8 +68,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       draft,
-      attachments,
-      attachment: attachments[0] || null,
+      attachments: [],
       modelUsed,
     });
   } catch (err) {
