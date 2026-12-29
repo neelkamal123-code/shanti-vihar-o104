@@ -40,7 +40,7 @@ const CATEGORY_TABS: {
   { id: "all", label: "All Media", icon: ImageIcon },
 ];
 
-const ROOM_FILTERS: { id: O104RoomTag | "all_rooms"; label: string }[] = [
+const O104_ROOM_FILTERS: { id: O104RoomTag | "all_rooms"; label: string }[] = [
   { id: "all_rooms", label: "All" },
   { id: "room1", label: "Room 1" },
   { id: "room2", label: "Room 2" },
@@ -49,9 +49,21 @@ const ROOM_FILTERS: { id: O104RoomTag | "all_rooms"; label: string }[] = [
   { id: "kitchen", label: "Kitchen" },
   { id: "bathrooms", label: "Bathrooms" },
   { id: "gym_society", label: "Gym / Society" },
+  { id: "misc", label: "Misc" },
 ];
 
-const UPLOAD_ROOMS: { id: O104RoomTag; label: string }[] = [
+const O102_ROOM_FILTERS: { id: O104RoomTag | "all_rooms"; label: string }[] = [
+  { id: "all_rooms", label: "All" },
+  { id: "room1", label: "Room 1" },
+  { id: "room2", label: "Room 2" },
+  { id: "drawing_room", label: "Drawing Room" },
+  { id: "balconies", label: "Balconies" },
+  { id: "kitchen", label: "Kitchen" },
+  { id: "bathrooms", label: "Bathrooms" },
+  { id: "misc", label: "Misc" },
+];
+
+const UPLOAD_ROOMS_O104: { id: O104RoomTag; label: string }[] = [
   { id: "room1", label: "Room 1" },
   { id: "room2", label: "Room 2" },
   { id: "drawing_room", label: "Drawing Room" },
@@ -59,6 +71,17 @@ const UPLOAD_ROOMS: { id: O104RoomTag; label: string }[] = [
   { id: "kitchen", label: "Kitchen" },
   { id: "bathrooms", label: "Bathrooms" },
   { id: "gym_society", label: "Gym / Society" },
+  { id: "misc", label: "Misc" },
+];
+
+const UPLOAD_ROOMS_O102: { id: O104RoomTag; label: string }[] = [
+  { id: "room1", label: "Room 1" },
+  { id: "room2", label: "Room 2" },
+  { id: "drawing_room", label: "Drawing Room" },
+  { id: "balconies", label: "Balconies" },
+  { id: "kitchen", label: "Kitchen" },
+  { id: "bathrooms", label: "Bathrooms" },
+  { id: "misc", label: "Misc" },
 ];
 
 export function MediaGalleryTab({
@@ -126,8 +149,12 @@ export function MediaGalleryTab({
       ? allItems
       : allItems.filter((i) => i.category === activeCat);
 
+  const isHouseMedia = activeCat === "o104" || activeCat === "o102";
+  const currentRoomFilters =
+    activeCat === "o102" ? O102_ROOM_FILTERS : O104_ROOM_FILTERS;
+
   const visibleItems =
-    activeCat === "o104" && activeRoom !== "all_rooms"
+    isHouseMedia && activeRoom !== "all_rooms"
       ? categoryFiltered.filter((i) => i.roomTag === activeRoom)
       : categoryFiltered;
 
@@ -141,15 +168,16 @@ export function MediaGalleryTab({
   };
 
   const needsDestinationPrompt =
-    activeCat === "all" || (activeCat === "o104" && activeRoom === "all_rooms");
+    activeCat === "all" || (isHouseMedia && activeRoom === "all_rooms");
 
   function getActiveTargetLabel(): string {
     if (activeCat === "all") return "Choose folder on drop";
-    if (activeCat === "o104") {
-      if (activeRoom === "all_rooms") return "Choose O-104 room on drop";
+    if (isHouseMedia) {
+      const houseLabel = activeCat === "o104" ? "O-104 Media" : "O-102 Media";
+      if (activeRoom === "all_rooms") return `Choose ${houseLabel} folder on drop`;
       const rLabel =
-        ROOM_FILTERS.find((r) => r.id === activeRoom)?.label || activeRoom;
-      return `O-104 Media → ${rLabel}`;
+        O104_ROOM_FILTERS.find((r) => r.id === activeRoom)?.label || activeRoom;
+      return `${houseLabel} → ${rLabel}`;
     }
     return CATEGORY_TABS.find((c) => c.id === activeCat)?.label || activeCat;
   }
@@ -170,7 +198,7 @@ export function MediaGalleryTab({
         fd.append("files", f);
       }
       fd.append("category", targetCat);
-      if (targetCat === "o104" && targetRoom) {
+      if ((targetCat === "o104" || targetCat === "o102") && targetRoom) {
         fd.append("roomTag", targetRoom);
       }
       const res = await fetch("/api/media", { method: "POST", body: fd });
@@ -178,7 +206,7 @@ export function MediaGalleryTab({
       if (res.ok && data.db) {
         onDbChange(data.db);
         setActiveCat(targetCat);
-        if (targetCat === "o104" && targetRoom) {
+        if ((targetCat === "o104" || targetCat === "o102") && targetRoom) {
           setActiveRoom(targetRoom);
         }
         setUploadStatus(
@@ -209,7 +237,9 @@ export function MediaGalleryTab({
     } else {
       const targetCat = activeCat as MediaCategory;
       const targetRoom =
-        targetCat === "o104" ? (activeRoom as O104RoomTag) : undefined;
+        targetCat === "o104" || targetCat === "o102"
+          ? (activeRoom as O104RoomTag)
+          : undefined;
       void uploadFilesToTarget(files, targetCat, targetRoom);
     }
   }
@@ -262,7 +292,10 @@ export function MediaGalleryTab({
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveCat(tab.id)}
+              onClick={() => {
+                setActiveCat(tab.id);
+                setActiveRoom("all_rooms");
+              }}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                 active
                   ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
@@ -285,13 +318,13 @@ export function MediaGalleryTab({
         })}
       </div>
 
-      {/* O-104 Room Sub-Filters */}
-      {activeCat === "o104" && (
+      {/* O-104 / O-102 Room & Misc Sub-Filters */}
+      {isHouseMedia && (
         <div className="rounded-xl border border-slate-200 bg-white p-3 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-bold text-slate-500 px-2">
-            O-104 Media:
+            {activeCat === "o104" ? "O-104 Media:" : "O-102 Media:"}
           </span>
-          {ROOM_FILTERS.map((rf) => {
+          {currentRoomFilters.map((rf) => {
             const active = activeRoom === rf.id;
             const roomCount =
               rf.id === "all_rooms"
@@ -420,7 +453,7 @@ export function MediaGalleryTab({
                         <>
                           <span>•</span>
                           <span className="font-semibold text-indigo-700">
-                            {ROOM_FILTERS.find((r) => r.id === item.roomTag)
+                            {O104_ROOM_FILTERS.find((r) => r.id === item.roomTag)
                               ?.label || item.roomTag}
                           </span>
                         </>
@@ -488,17 +521,20 @@ export function MediaGalleryTab({
                 </select>
               </div>
 
-              {destCat === "o104" && (
+              {(destCat === "o104" || destCat === "o102") && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    O-104 Room / Area
+                    {destCat === "o104" ? "O-104 Room / Area" : "O-102 Room / Area"}
                   </label>
                   <select
                     value={destRoom}
                     onChange={(e) => setDestRoom(e.target.value as O104RoomTag)}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                   >
-                    {UPLOAD_ROOMS.map((r) => (
+                    {(destCat === "o104"
+                      ? UPLOAD_ROOMS_O104
+                      : UPLOAD_ROOMS_O102
+                    ).map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.label}
                       </option>
@@ -523,7 +559,9 @@ export function MediaGalleryTab({
                   uploadFilesToTarget(
                     pendingFiles,
                     destCat,
-                    destCat === "o104" ? destRoom : undefined,
+                    destCat === "o104" || destCat === "o102"
+                      ? destRoom
+                      : undefined,
                   )
                 }
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"

@@ -14,7 +14,8 @@ export type O104RoomTag =
   | "balconies"
   | "kitchen"
   | "bathrooms"
-  | "gym_society";
+  | "gym_society"
+  | "misc";
 
 export type SectionKey =
   | "house104"

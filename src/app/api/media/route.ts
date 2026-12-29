@@ -56,7 +56,10 @@ export async function POST(req: Request) {
       const item: MediaItem = {
         id: `media-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
         category,
-        roomTag: category === "o104" && roomTag ? roomTag : undefined,
+        roomTag:
+          (category === "o104" || category === "o102") && roomTag
+            ? roomTag
+            : undefined,
         title:
           files.length === 1 && customTitle
             ? customTitle
