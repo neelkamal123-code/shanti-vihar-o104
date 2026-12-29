@@ -15,6 +15,7 @@ import {
   Calendar,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
+  Leaf,
 } from "lucide-react";
 import type { HomeDb, UserRole, WagonRTimelineEvent } from "@/lib/types";
 import { SectionAdminPanel } from "./SectionAdminPanel";
@@ -51,6 +52,10 @@ const EVENT_BADGE: Record<
   insurance: {
     label: "Insurance",
     className: "bg-purple-50 text-purple-700 border-purple-200",
+  },
+  puc: {
+    label: "PUC",
+    className: "bg-lime-50 text-lime-800 border-lime-300",
   },
   maintenance: {
     label: "Maintenance",
@@ -198,6 +203,85 @@ export function WagonRTab({
         </div>
       </div>
 
+      {/* Latest PUC Certificate Card (Right after Insurance) */}
+      <div className="rounded-2xl border border-lime-200 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Leaf className="h-4 w-4 text-emerald-600" />
+            <h3 className="text-sm font-bold text-slate-900">
+              Latest PUC Certificate (Pollution Under Control)
+            </h3>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              Valid upto {car.puc.validUpto}
+            </span>
+          </div>
+          <button
+            onClick={() => copyText("puc", car.puc.certificateNo)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-xs text-slate-800 hover:border-emerald-400 cursor-pointer w-fit"
+          >
+            <span className="text-slate-500">Cert No:</span>
+            <span className="font-mono font-semibold">
+              {car.puc.certificateNo}
+            </span>
+            {copiedKey === "puc" ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-slate-400" />
+            )}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 text-xs">
+          <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="text-slate-500">Issue Date</div>
+              <div className="font-bold text-slate-900 mt-0.5">
+                {car.puc.issueDate}
+              </div>
+            </div>
+            <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3">
+              <div className="text-emerald-800">Valid Upto</div>
+              <div className="font-bold text-slate-900 mt-0.5 font-mono">
+                {car.puc.validUpto}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="text-slate-500">Norms &amp; Fuel</div>
+              <div className="font-bold text-slate-900 mt-0.5">
+                {car.puc.emissionNorms} • {car.puc.fuel}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="text-slate-500">PUC Centre</div>
+              <div className="font-bold text-slate-900 mt-0.5">
+                {car.puc.pucCode}
+              </div>
+            </div>
+            <div className="col-span-2 sm:col-span-4 rounded-xl bg-lime-50/50 border border-lime-200 px-3 py-2 text-[11px] text-slate-700">
+              <strong className="text-slate-900">{car.puc.centreName}:</strong>{" "}
+              {car.puc.readingsSummary}
+            </div>
+          </div>
+
+          {car.puc.imageUrl && (
+            <button
+              onClick={() => onOpenLightbox(car.puc.imageUrl!)}
+              className="group relative h-32 lg:h-full min-h-[110px] w-full rounded-xl overflow-hidden border border-slate-300 hover:border-emerald-500 bg-slate-100 cursor-pointer"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={car.puc.imageUrl}
+                alt="Form 59 PUC Certificate"
+                className="h-full w-full object-cover group-hover:scale-105 transition"
+              />
+              <span className="absolute bottom-2 right-2 rounded-lg bg-slate-900/75 px-2 py-1 text-[10px] font-semibold text-white">
+                Zoom PUC
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Bosch Service + Battery + Tyre Warranty Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Bosch Membership */}
@@ -311,6 +395,7 @@ export function WagonRTab({
               { id: "tyre", label: "Tyres" },
               { id: "battery", label: "Battery" },
               { id: "insurance", label: "Insurance" },
+              { id: "puc", label: "PUC" },
             ].map((t) => (
               <button
                 key={t.id}

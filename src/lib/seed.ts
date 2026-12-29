@@ -119,6 +119,19 @@ export const INITIAL_HOME_DB: HomeDb = {
       "2-Year Cuts Warranty",
       "Puncture coverage: Only outside wall",
     ],
+    puc: {
+      certificateNo: "HR05506420001277",
+      issueDate: "07 Oct 2026 (13:53 PM)",
+      validUpto: "06 Oct 2027",
+      emissionNorms: "Bharat Stage IV",
+      fuel: "Petrol",
+      manufacturing: "May 2014",
+      pucCode: "HR0550642",
+      centreName: "Sunil Kumar PUC Centre (Govt. of Haryana)",
+      readingsSummary:
+        "Idling CO: 0.17% (limit 0.3%) • HC: 121 ppm (limit 200) • High Idling CO: 0.1% (limit 0.2%) • Lambda: 1.0 • RPM: 2370",
+      imageUrl: "/uploads/wagonr-puc-2026-10-07.jpg",
+    },
     insurances: [
       {
         id: "ins-1",
@@ -241,6 +254,15 @@ export const INITIAL_HOME_DB: HomeDb = {
         km: "36,800 KM",
         amount: "₹3,735",
         details: "Second service after purchase at Bosch Gurgaon Sector 37 (Total ₹3,735).",
+      },
+      {
+        id: "wr-2026-10-07-puc",
+        date: "2026-10-07",
+        displayDate: "07 Oct 2026",
+        category: "puc",
+        title: "PUC Certificate Renewed (Valid upto 06 Oct 2027)",
+        details:
+          "Form 59 PUC No. HR05506420001277 issued at Sunil Kumar PUC Centre (Code HR0550642). Bharat Stage IV Petrol — PASS (Idling CO 0.17%, HC 121 ppm, High Idling CO 0.1%, Lambda 1.0).",
       },
       {
         id: "wr-2026-10-17",
@@ -524,6 +546,17 @@ export const INITIAL_HOME_DB: HomeDb = {
       date: "2026-10-18",
       notes: "Owner ₹1,050/mo, ₹2,625/qtr, ₹5,513/half-yr, ₹10,500/yr (incl. 5% GST)",
       createdAt: "2026-10-18T06:01:00.000Z",
+    },
+    {
+      id: "media-wagonr-puc-2026",
+      category: "wagonr",
+      roomTag: "bills",
+      title: "WagonR Form 59 PUC Certificate (Valid upto 06 Oct 2027)",
+      url: "/uploads/wagonr-puc-2026-10-07.jpg",
+      mimeType: "image/jpeg",
+      date: "2026-10-07",
+      notes: "Cert No. HR05506420001277 • Sunil Kumar PUC Centre • BS-IV Petrol",
+      createdAt: "2026-10-07T08:23:13.000Z",
     },
   ],
   aiSummary: {

@@ -31,6 +31,10 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     wagonR: {
       ...INITIAL_HOME_DB.wagonR,
       ...(raw.wagonR || {}),
+      puc: {
+        ...INITIAL_HOME_DB.wagonR.puc,
+        ...(raw.wagonR?.puc || {}),
+      },
     },
     measurements:
       Array.isArray(raw.measurements) && raw.measurements.length > 0

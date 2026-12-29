@@ -251,11 +251,32 @@ export interface WagonRInsurance {
   active?: boolean;
 }
 
+export interface WagonRPucInfo {
+  certificateNo: string;
+  issueDate: string;
+  validUpto: string;
+  emissionNorms: string;
+  fuel: string;
+  manufacturing: string;
+  pucCode: string;
+  centreName: string;
+  readingsSummary: string;
+  imageUrl?: string;
+}
+
 export interface WagonRTimelineEvent {
   id: string;
   date: string;
   displayDate: string;
-  category: "purchase" | "service" | "tyre" | "battery" | "insurance" | "rc" | "maintenance";
+  category:
+    | "purchase"
+    | "service"
+    | "tyre"
+    | "battery"
+    | "insurance"
+    | "puc"
+    | "rc"
+    | "maintenance";
   title: string;
   km?: string;
   amount?: string;
@@ -284,6 +305,7 @@ export interface WagonRSummaryInfo {
   boschValidUpto: string;
   batterySummary: string;
   tyreWarrantyNotes: string[];
+  puc: WagonRPucInfo;
   insurances: WagonRInsurance[];
   timeline: WagonRTimelineEvent[];
 }
