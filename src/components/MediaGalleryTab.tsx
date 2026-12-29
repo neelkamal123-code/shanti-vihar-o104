@@ -23,6 +23,7 @@ import {
   CheckSquare,
   Square,
   Share2,
+  FolderInput,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, O104RoomTag, UserRole } from "@/lib/types";
 
@@ -132,6 +133,10 @@ export function MediaGalleryTab({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [showMoveModal, setShowMoveModal] = useState(false);
+  const [moveCat, setMoveCat] = useState<MediaCategory>("o104");
+  const [moveRoom, setMoveRoom] = useState<O104RoomTag>("room1");
+  const [bulkMoving, setBulkMoving] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
 
@@ -300,6 +305,35 @@ export function MediaGalleryTab({
       // User cancelled share sheet
     } finally {
       setSharing(false);
+    }
+  }
+
+  async function handleBulkMove() {
+    if (selectedDeletableStandaloneIds.length === 0) return;
+    setBulkMoving(true);
+    try {
+      const hasSub =
+        moveCat === "o104" || moveCat === "o102" || moveCat === "wagonr";
+      const res = await fetch("/api/media", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ids: selectedDeletableStandaloneIds,
+          category: moveCat,
+          roomTag: hasSub ? moveRoom : null,
+        }),
+      });
+      const data = (await res.json()) as { db?: HomeDb };
+      if (res.ok && data.db) {
+        onDbChange(data.db);
+        setSelectedIds([]);
+        setSelectMode(false);
+        setShowMoveModal(false);
+        setActiveCat(moveCat);
+        setActiveRoom(hasSub ? moveRoom : "all_rooms");
+      }
+    } finally {
+      setBulkMoving(false);
     }
   }
 
@@ -573,16 +607,34 @@ export function MediaGalleryTab({
                   )}
 
                   {selectedDeletableStandaloneIds.length > 0 && (
-                    <button
-                      onClick={handleBulkDelete}
-                      disabled={bulkDeleting}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {bulkDeleting
-                        ? "Deleting..."
-                        : `Delete (${selectedDeletableStandaloneIds.length})`}
-                    </button>
+                    <>
+                      <button
+                        onClick={() => {
+                          const defaultCat =
+                            activeCat === "all" ? "o104" : activeCat;
+                          setMoveCat(defaultCat);
+                          setMoveRoom(
+                            defaultCat === "wagonr" ? "bills" : "room1",
+                          );
+                          setShowMoveModal(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        <FolderInput className="h-3.5 w-3.5" />
+                        Move ({selectedDeletableStandaloneIds.length})
+                      </button>
+
+                      <button
+                        onClick={handleBulkDelete}
+                        disabled={bulkDeleting}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {bulkDeleting
+                          ? "Deleting..."
+                          : `Delete (${selectedDeletableStandaloneIds.length})`}
+                      </button>
+                    </>
                   )}
                 </>
               )}
@@ -806,6 +858,113 @@ export function MediaGalleryTab({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Bulk Move Modal (Admin Only) */}
+      {showMoveModal && isAdmin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+          onClick={() => setShowMoveModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                Move {selectedDeletableStandaloneIds.length} File
+                {selectedDeletableStandaloneIds.length > 1 ? "s" : ""} To
+              </h3>
+              <button
+                onClick={() => setShowMoveModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Target Section
+                </label>
+                <select
+                  value={moveCat}
+                  onChange={(e) => {
+                    const next = e.target.value as MediaCategory;
+                    setMoveCat(next);
+                    if (next === "wagonr") setMoveRoom("bills");
+                    else if (next === "o104" || next === "o102")
+                      setMoveRoom("room1");
+                  }}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                >
+                  <option value="o104">O-104 Media</option>
+                  <option value="o102">O-102 Media</option>
+                  <option value="wagonr">WagonR</option>
+                  <option value="gas">Gas (HCG PNG)</option>
+                  <option value="electricity">Electricity Meter</option>
+                  <option value="appliances">Appliances &amp; Sizes</option>
+                </select>
+              </div>
+
+              {(moveCat === "o104" ||
+                moveCat === "o102" ||
+                moveCat === "wagonr") && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {moveCat === "o104"
+                      ? "O-104 Room / Area"
+                      : moveCat === "o102"
+                        ? "O-102 Room / Area"
+                        : "WagonR Folder"}
+                  </label>
+                  <select
+                    value={moveRoom}
+                    onChange={(e) => setMoveRoom(e.target.value as O104RoomTag)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    {(moveCat === "wagonr"
+                      ? UPLOAD_ROOMS_WAGONR
+                      : moveCat === "o104"
+                        ? UPLOAD_ROOMS_O104
+                        : UPLOAD_ROOMS_O102
+                    ).map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowMoveModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={bulkMoving}
+                onClick={handleBulkMove}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+              >
+                {bulkMoving ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Moving...
+                  </>
+                ) : (
+                  `Move ${selectedDeletableStandaloneIds.length} File${selectedDeletableStandaloneIds.length > 1 ? "s" : ""}`
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

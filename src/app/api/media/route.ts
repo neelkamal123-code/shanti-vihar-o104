@@ -85,6 +85,53 @@ export async function POST(req: Request) {
   }
 }
 
+export async function PATCH(req: Request) {
+  const session = await requireRole("admin");
+  if (!session) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
+
+  try {
+    const body = (await req.json()) as {
+      ids?: string[];
+      category?: MediaCategory;
+      roomTag?: O104RoomTag | null;
+    };
+    const ids = Array.isArray(body.ids) ? body.ids.filter(Boolean) : [];
+    if (ids.length === 0 || !body.category) {
+      return NextResponse.json(
+        { error: "Missing ids or target category." },
+        { status: 400 },
+      );
+    }
+
+    const idSet = new Set(ids);
+    const hasSub =
+      body.category === "o104" ||
+      body.category === "o102" ||
+      body.category === "wagonr";
+    const nextRoomTag =
+      hasSub && body.roomTag ? body.roomTag : undefined;
+
+    const db = await readDb();
+    let movedCount = 0;
+    db.mediaItems = db.mediaItems.map((item) => {
+      if (!idSet.has(item.id)) return item;
+      movedCount++;
+      return {
+        ...item,
+        category: body.category!,
+        roomTag: nextRoomTag,
+      };
+    });
+
+    await writeDb(db);
+    return NextResponse.json({ movedCount, db: await readDb() });
+  } catch {
+    return NextResponse.json({ error: "Failed to move files." }, { status: 400 });
+  }
+}
+
 export async function DELETE(req: Request) {
   const session = await requireRole("admin");
   if (!session) {

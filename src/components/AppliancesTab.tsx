@@ -9,6 +9,7 @@ import {
   FileText,
   Calendar,
   Image as ImageIcon,
+  ArrowRight,
 } from "lucide-react";
 import type { HomeDb, UserRole } from "@/lib/types";
 import { SectionAdminPanel } from "./SectionAdminPanel";
@@ -18,6 +19,7 @@ interface AppliancesTabProps {
   role: UserRole;
   onDbChange: (db: HomeDb) => void;
   onOpenLightbox: (url: string) => void;
+  onOpenAppliancesMedia: () => void;
 }
 
 export function AppliancesTab({
@@ -25,6 +27,7 @@ export function AppliancesTab({
   role,
   onDbChange,
   onOpenLightbox,
+  onOpenAppliancesMedia,
 }: AppliancesTabProps) {
   const applianceDims = db.measurements.filter((m) => m.group === "appliances");
   const furnitureDims = db.measurements.filter((m) => m.group === "furniture");
@@ -33,19 +36,30 @@ export function AppliancesTab({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-start gap-3.5">
-        <div className="h-12 w-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
-          <Ruler className="h-6 w-6 text-sky-600" />
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="h-12 w-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+            <Ruler className="h-6 w-6 text-sky-600" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">
+              Appliances, Purchases &amp; Measurements
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Exact appliance dimensions, furniture &amp; AC vent sizes, Daikin AC
+              purchase bills &amp; installation breakdown
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">
-            Appliances, Purchases &amp; Measurements
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Exact appliance dimensions, furniture &amp; AC vent sizes, Daikin AC
-            purchase bills &amp; installation breakdown
-          </p>
-        </div>
+
+        <button
+          onClick={onOpenAppliancesMedia}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer shrink-0 shadow-sm"
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          Appliances Media
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
       </div>
 
       {/* Measurements Summary (3 columns) */}

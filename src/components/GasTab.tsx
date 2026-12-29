@@ -27,6 +27,7 @@ import {
   ArrowUpNarrowWide,
   ChevronDown,
   ChevronUp,
+  ArrowRight,
 } from "lucide-react";
 import type { GasEvent, GasEventCategory, HomeDb, UserRole } from "@/lib/types";
 import { AiParserModal } from "./AiParserModal";
@@ -38,6 +39,7 @@ interface GasTabProps {
   role: UserRole;
   onDbChange: (db: HomeDb) => void;
   onOpenLightbox: (url: string) => void;
+  onOpenGasMedia: () => void;
 }
 
 const CATEGORY_BADGES: Record<
@@ -79,6 +81,7 @@ export function GasTab({
   role,
   onDbChange,
   onOpenLightbox,
+  onOpenGasMedia,
 }: GasTabProps) {
   const isAdmin = role === "admin";
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -376,6 +379,14 @@ export function GasTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={onOpenGasMedia}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              Gas Media
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
             <a
               href={db.gasAccount.portalUrl}
               target="_blank"
