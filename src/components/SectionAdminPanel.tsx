@@ -16,6 +16,8 @@ import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   X,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import type {
   HomeDb,
@@ -45,6 +47,7 @@ export function SectionAdminPanel({
 }: SectionAdminPanelProps) {
   const isAdmin = role === "admin";
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [collapsed, setCollapsed] = useState(false);
   const entries = (db.sectionEntries || [])
     .filter((e) => e.section === section)
     .sort((a, b) =>
@@ -229,7 +232,21 @@ export function SectionAdminPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {entries.length > 1 && (
+          {entries.length > 0 && (
+            <button
+              onClick={() => setCollapsed((c) => !c)}
+              className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              title={collapsed ? "Expand saved logs" : "Collapse saved logs"}
+              aria-label="Toggle collapse"
+            >
+              {collapsed ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </button>
+          )}
+          {entries.length > 1 && !collapsed && (
             <button
               onClick={() =>
                 setSortOrder((s) => (s === "desc" ? "asc" : "desc"))
@@ -586,7 +603,7 @@ export function SectionAdminPanel({
       )}
 
       {/* Saved Entries List */}
-      {entries.length > 0 && (
+      {!collapsed && entries.length > 0 && (
         <div className="space-y-2.5">
           {entries.map((entry) => (
             <div

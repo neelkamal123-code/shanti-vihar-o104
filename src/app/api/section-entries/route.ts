@@ -87,11 +87,61 @@ export async function POST(req: Request) {
         }
       }
 
+      if (
+        Array.isArray(u.wagonRInsurancesUpdate) &&
+        u.wagonRInsurancesUpdate.length > 0
+      ) {
+        for (const upd of u.wagonRInsurancesUpdate) {
+          const idx = db.wagonR.insurances.findIndex((i) => i.id === upd.id);
+          if (idx !== -1 && upd.patch) {
+            db.wagonR.insurances[idx] = {
+              ...db.wagonR.insurances[idx],
+              ...upd.patch,
+              id: upd.id,
+            };
+          }
+        }
+      }
+
+      if (u.wagonRPucUpdate && typeof u.wagonRPucUpdate === "object") {
+        const cleanPuc = Object.fromEntries(
+          Object.entries(u.wagonRPucUpdate).filter(([, v]) => Boolean(v)),
+        );
+        db.wagonR.puc = { ...db.wagonR.puc, ...cleanPuc };
+      }
+
       if (u.wagonRFields && typeof u.wagonRFields === "object") {
         const cleanFields = Object.fromEntries(
           Object.entries(u.wagonRFields).filter(([, v]) => Boolean(v)),
         );
         db.wagonR = { ...db.wagonR, ...cleanFields };
+      }
+
+      if (u.gymUpdate && typeof u.gymUpdate === "object") {
+        const cleanGym = Object.fromEntries(
+          Object.entries(u.gymUpdate).filter(([, v]) => Boolean(v)),
+        );
+        db.houseSummary.gym = { ...db.houseSummary.gym, ...cleanGym };
+      }
+
+      if (Array.isArray(u.neighboursAdd) && u.neighboursAdd.length > 0) {
+        for (const nb of u.neighboursAdd) {
+          db.houseSummary.neighbours.push({
+            id: `nb-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`,
+            flat: nb.flat,
+            name: nb.name,
+            notes: nb.notes || undefined,
+          });
+        }
+      }
+
+      if (typeof u.aiSummaryContent === "string" && u.aiSummaryContent.trim()) {
+        db.aiSummary = {
+          ...db.aiSummary,
+          content: u.aiSummaryContent.trim(),
+          editedByAdmin: true,
+          lastEditedAt: new Date().toISOString(),
+        };
       }
 
       if (Array.isArray(u.measurementsAdd) && u.measurementsAdd.length > 0) {

@@ -196,8 +196,23 @@ Return a pure JSON object (no markdown code fences):
         "active": true
       }
     ],
+    "wagonRInsurancesUpdate": [
+      {
+        "id": "existing insurance id e.g. ins-3",
+        "patch": { "provider": "ICICI Lombard", "premium": "₹2,586", "idv": "₹1.15 L", "period": "..." }
+      }
+    ],
+    "wagonRPucUpdate": {
+      "certificateNo": "if new/updated PUC",
+      "issueDate": "DD MMM YYYY",
+      "validUpto": "DD MMM YYYY",
+      "centreName": "...",
+      "pucCode": "...",
+      "readingsSummary": "..."
+    },
     "wagonRFields": {
       "boschValidUpto": "only if updated",
+      "boschFirstServiceDate": "only if updated",
       "batterySummary": "only if updated",
       "rcValidUpto": "only if updated"
     },
@@ -211,8 +226,11 @@ Return a pure JSON object (no markdown code fences):
     ],
     "house102Fields": {},
     "houseSummaryFields": {},
+    "gymUpdate": {},
+    "neighboursAdd": [],
     "gasAccountFields": {},
-    "gasEventsAdd": []
+    "gasEventsAdd": [],
+    "aiSummaryContent": "only if admin asked to update the Gas AI summary text"
   }
 }
 

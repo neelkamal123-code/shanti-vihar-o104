@@ -365,11 +365,17 @@ export interface SectionSummaryUpdates {
   changesSummary?: string;
   wagonRTimelineAdd?: Array<Omit<WagonRTimelineEvent, "id">>;
   wagonRInsurancesAdd?: Array<Omit<WagonRInsurance, "id">>;
+  wagonRInsurancesUpdate?: Array<{
+    id: string;
+    patch: Partial<Omit<WagonRInsurance, "id">>;
+  }>;
+  wagonRPucUpdate?: Partial<WagonRPucInfo>;
   wagonRFields?: Partial<
     Pick<
       WagonRSummaryInfo,
       | "boschValidUpto"
       | "boschFirstServiceDate"
+      | "boschMembershipNo"
       | "batterySummary"
       | "rcValidUpto"
       | "purchaseKm"
@@ -387,6 +393,8 @@ export interface SectionSummaryUpdates {
       | "room01Size"
     >
   >;
+  gymUpdate?: Partial<GymDetailsInfo>;
+  neighboursAdd?: Array<Omit<NeighbourEntry, "id">>;
   gasAccountFields?: Partial<
     Pick<
       GasAccountInfo,
@@ -397,6 +405,7 @@ export interface SectionSummaryUpdates {
     >
   >;
   gasEventsAdd?: Array<Omit<GasEvent, "id" | "createdAt" | "images">>;
+  aiSummaryContent?: string;
 }
 
 export interface ParsedSectionEntryDraft {

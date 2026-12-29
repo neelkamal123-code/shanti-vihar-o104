@@ -25,6 +25,8 @@ import {
   Wand2,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import type { GasEvent, GasEventCategory, HomeDb, UserRole } from "@/lib/types";
 import { AiParserModal } from "./AiParserModal";
@@ -108,6 +110,7 @@ export function GasTab({
   const [summaryDraft, setSummaryDraft] = useState(db.aiSummary.content);
   const [savingSummary, setSavingSummary] = useState(false);
   const [summaryError, setSummaryError] = useState("");
+  const [summaryCollapsed, setSummaryCollapsed] = useState(false);
 
   function copyText(key: string, value: string) {
     navigator.clipboard.writeText(value);
@@ -679,86 +682,104 @@ export function GasTab({
               </div>
             </div>
 
-            {isAdmin && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={handleToggleSummaryVisibility}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
-                >
-                  {db.aiSummary.visibleToFamily ? (
-                    <>
-                      <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                      Shown to Family
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-3.5 w-3.5 text-slate-400" />
-                      Hidden
-                    </>
-                  )}
-                </button>
-                <button
-                  onClick={() => {
-                    setSummaryDraft(db.aiSummary.content);
-                    setEditingSummary(!editingSummary);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
-                >
-                  <Edit3 className="h-3.5 w-3.5 text-amber-600" />
-                  {editingSummary ? "Cancel Edit" : "Edit"}
-                </button>
-                <button
-                  onClick={handleGenerateAiSummary}
-                  disabled={generatingSummary}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
-                >
-                  {generatingSummary ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Regenerate with Gemini
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setSummaryCollapsed((c) => !c)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-600 cursor-pointer"
+                title={summaryCollapsed ? "Expand summary" : "Collapse summary"}
+              >
+                {summaryCollapsed ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                )}
+              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    onClick={handleToggleSummaryVisibility}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    {db.aiSummary.visibleToFamily ? (
+                      <>
+                        <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                        Shown to Family
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                        Hidden
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSummaryDraft(db.aiSummary.content);
+                      setSummaryCollapsed(false);
+                      setEditingSummary(!editingSummary);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-amber-600" />
+                    {editingSummary ? "Cancel Edit" : "Edit"}
+                  </button>
+                  <button
+                    onClick={handleGenerateAiSummary}
+                    disabled={generatingSummary}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    {generatingSummary ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Regenerate with Gemini
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-          {summaryError && (
-            <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-              {summaryError}
-            </div>
-          )}
+          {!summaryCollapsed && (
+            <>
+              {summaryError && (
+                <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {summaryError}
+                </div>
+              )}
 
-          {editingSummary && isAdmin ? (
-            <div className="space-y-2.5">
-              <textarea
-                rows={8}
-                value={summaryDraft}
-                onChange={(e) => setSummaryDraft(e.target.value)}
-                className="w-full rounded-xl border border-indigo-300 bg-slate-50 p-3.5 text-sm text-slate-900 font-mono leading-relaxed focus:bg-white focus:outline-none"
-              />
-              <div className="flex justify-end">
-                <button
-                  onClick={handleSaveSummaryEdit}
-                  disabled={savingSummary}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {savingSummary ? "Saving..." : "Save Summary"}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-4">
-              <MarkdownView
-                content={db.aiSummary.content || "No summary published yet."}
-              />
-            </div>
+              {editingSummary && isAdmin ? (
+                <div className="space-y-2.5">
+                  <textarea
+                    rows={8}
+                    value={summaryDraft}
+                    onChange={(e) => setSummaryDraft(e.target.value)}
+                    className="w-full rounded-xl border border-indigo-300 bg-slate-50 p-3.5 text-sm text-slate-900 font-mono leading-relaxed focus:bg-white focus:outline-none"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      onClick={handleSaveSummaryEdit}
+                      disabled={savingSummary}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      {savingSummary ? "Saving..." : "Save Summary"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-4">
+                  <MarkdownView
+                    content={db.aiSummary.content || "No summary published yet."}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
