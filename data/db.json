@@ -1,0 +1,430 @@
+{
+  "homeInfo": {
+    "society": "Shanti Vihar",
+    "sector": "Sector 95",
+    "city": "Gurugram",
+    "pinCode": "122505",
+    "tower": "Tower O",
+    "flat": "104",
+    "copyAddress": "O-104, Shanti Vihar, Sector 95, Gurugram, Haryana ,122505",
+    "towersRange": "A – R",
+    "biodataAppUrl": "https://punia-biodata-tracker.netlify.app/",
+    "portfolioAppUrl": "https://neelkamalpunia.netlify.app/"
+  },
+  "houseSummary": {
+    "totalArea": "900 sq ft (100 gaj)",
+    "extraDimensions": [
+      "13.98 × 39.96 × 15.35",
+      "21.65 × 26.57 × 11.18"
+    ],
+    "commonArea": "225 sq ft (stairs + lift)",
+    "carpetWithBalcony": "645 sq ft",
+    "carpetWithoutBalcony": "550 sq ft (61 gaj)",
+    "carParking": "864",
+    "twoWheelerParking": "TW113",
+    "room01Size": "10 ft × 11.5 ft",
+    "viharaClubWifi": "shanti@1234",
+    "maintenanceMonthly": "₹3,100",
+    "billsSiteUrl": "http://libertyonline.com/",
+    "gym": {
+      "centreName": "Vihara Fitness Centre",
+      "location": "Shanti Vihar, Sector-95, Gurugram, HR-122505",
+      "passId": "GM 280",
+      "memberName": "Neel Kamal",
+      "age": 25,
+      "flatNo": "O-104",
+      "category": "OWNER (Non-Transferable)",
+      "validFrom": "18/10/2026",
+      "validTo": "17/01/2027",
+      "issuedDate": "18/10/2026",
+      "offerHeading": "Special Offer till 31 Mar 2026",
+      "offerNote": "Rates are subject to Plus/Minus as per quarterly revision by the Governing Body.",
+      "fees": [
+        {
+          "memberType": "Owner",
+          "monthly": "₹1,000 + 5% GST (₹1,050)",
+          "quarterly": "₹2,500 + 5% GST (₹2,625)",
+          "halfYearly": "₹5,250 + 5% GST (₹5,513)",
+          "yearly": "₹10,000 + 5% GST (₹10,500)"
+        },
+        {
+          "memberType": "Tenant",
+          "monthly": "₹1,500 + 5% GST (₹1,575)",
+          "quarterly": "₹4,000 + 5% GST (₹4,200)",
+          "halfYearly": "₹8,250 + 5% GST (₹8,663)",
+          "yearly": "₹16,000 + 5% GST (₹16,800)"
+        },
+        {
+          "memberType": "Guest*",
+          "monthly": "₹200 + 5% GST / day (₹210)",
+          "quarterly": "—",
+          "halfYearly": "—",
+          "yearly": "—"
+        }
+      ],
+      "images": [
+        "/uploads/vihara-gym-pass-280.jpg",
+        "/uploads/vihara-gym-rates.jpg"
+      ]
+    },
+    "neighbours": [
+      {
+        "id": "nb-c38",
+        "flat": "C-38 (1st Floor)",
+        "name": "Raj Bua"
+      },
+      {
+        "id": "nb-p804",
+        "flat": "P-804",
+        "name": "Manohar Uncle",
+        "notes": "Secretary"
+      },
+      {
+        "id": "nb-d1703",
+        "flat": "D-1703 / R-401",
+        "name": "Manish",
+        "notes": "Interior"
+      },
+      {
+        "id": "nb-l202",
+        "flat": "L-202",
+        "name": "Ranbir"
+      },
+      {
+        "id": "nb-o204",
+        "flat": "O-204",
+        "name": "Dheeraj"
+      },
+      {
+        "id": "nb-o402",
+        "flat": "O-402",
+        "name": "Sidhi",
+        "notes": "Given"
+      },
+      {
+        "id": "nb-o903",
+        "flat": "O-903",
+        "name": "Colonel Ranvijay",
+        "notes": "Deloitte"
+      },
+      {
+        "id": "nb-o1103",
+        "flat": "O-1103",
+        "name": "Jaibir Uncle",
+        "notes": "Sons in Army"
+      },
+      {
+        "id": "nb-c1104",
+        "flat": "C-1104",
+        "name": "Suhag Uncle"
+      },
+      {
+        "id": "nb-e1102",
+        "flat": "E-1102",
+        "name": "Laxman Uncle",
+        "notes": "Shop owner, Creta"
+      },
+      {
+        "id": "nb-l1302",
+        "flat": "L-1302",
+        "name": "Himanshu",
+        "notes": "School, HR 98 car"
+      }
+    ],
+    "flatProjects": [
+      {
+        "code": "ABC LF",
+        "description": "Luxury Flats"
+      },
+      {
+        "code": "DEFGHJ",
+        "description": "SDA Flats"
+      }
+    ]
+  },
+  "house102Summary": {
+    "flatLabel": "Tower O, Flat 102 (Shanti Vihar)",
+    "status": "Current Temporary Residence (While O-104 Construction is Ongoing)",
+    "shiftedDate": "12th October 2026 (Monday)",
+    "monthlyRent": "₹19,000 / month",
+    "payTo": "Sonia Dagar",
+    "paymentWindow": "Between 5th – 10th of every month",
+    "notes": "Living in O-102 temporarily until O-104 construction & interiors are completed. Pay ₹19,000 monthly rent to Sonia Dagar between the 5th and 10th of every month."
+  },
+  "measurements": [
+    {
+      "id": "m-fridge",
+      "group": "appliances",
+      "label": "Fridge",
+      "dimensions": "25\" × 22\" × 49\""
+    },
+    {
+      "id": "m-bua-fridge",
+      "group": "appliances",
+      "label": "Bua's Fridge",
+      "dimensions": "27\" × 24\" × 68\""
+    },
+    {
+      "id": "m-washing",
+      "group": "appliances",
+      "label": "Washing Machine",
+      "dimensions": "18\" × 31–32\" × 36\""
+    },
+    {
+      "id": "m-daikin-ac",
+      "group": "appliances",
+      "label": "Daikin 1 Ton 5-Star AC (FTKM35XV16 × 3)",
+      "dimensions": "21.65\" × 26.57\" × 11.18\"",
+      "notes": "All 3 units same model"
+    },
+    {
+      "id": "m-comp-table",
+      "group": "furniture",
+      "label": "Computer Table",
+      "dimensions": "36\" × 24\" × 30\"",
+      "notes": "Space near table: 53\", 23.5\""
+    },
+    {
+      "id": "m-tv-unit",
+      "group": "furniture",
+      "label": "TV Unit",
+      "dimensions": "58.2\""
+    },
+    {
+      "id": "m-rajbua-ac",
+      "group": "vents",
+      "label": "Raj Bua AC Vent",
+      "dimensions": "33\", 13\", 21–23\""
+    },
+    {
+      "id": "m-chacha-ac",
+      "group": "vents",
+      "label": "Chacha Ghar AC Vent",
+      "dimensions": "28–30\", 10–12\", 21–23\""
+    }
+  ],
+  "appliancePurchases": [
+    {
+      "id": "app-daikin-3x",
+      "brand": "Daikin",
+      "model": "FTKM35XV16",
+      "specs": "1 Ton, 5-Star Inverter Split AC (without kit) — All 3 units identical",
+      "quantity": 3,
+      "dimensions": "21.65 × 26.57 × 11.18 in",
+      "vendor": "GSS / Lüvaire (Malibu Shopping Arcade, Sec-47 & SS Omnia, Sec-86, Gurugram • www.gssaircon.in)",
+      "invoiceNo": "3323 (Proforma Invoice)",
+      "purchaseDate": "2026-08-07",
+      "deliveryDate": "2026-08-08",
+      "unitPrice": 38000,
+      "grandTotal": 114000,
+      "paymentNotes": "1st payment of ₹38,000 / ₹40,000 UPI on 07 Aug 2026; ₹30,000 received (Ref 896); remaining balance ₹44,000 noted on proforma invoice. Delivery charges paid by client.",
+      "installationDate": "2026-10-03",
+      "installers": "Shaijan & Mohit",
+      "installationBreakdown": [
+        {
+          "item": "Installation charges",
+          "amount": 4242
+        },
+        {
+          "item": "Stands & wire (350×5 + 200×3)",
+          "amount": 2350
+        },
+        {
+          "item": "Vibration pad (1 set of 4)",
+          "amount": 450
+        },
+        {
+          "item": "M10 fastener (5 pcs)",
+          "amount": 50
+        }
+      ],
+      "installationTotal": 7100,
+      "notes": "All 3 Daikin 1 Ton 5-Star ACs (FTKM35XV16) purchased together on 7 Aug 2026 and installed on 3 Oct 2026 by Shaijan & Mohit.",
+      "images": [
+        "/uploads/daikin-ac-bill-2026-08-07.jpg"
+      ]
+    }
+  ],
+  "gasAccount": {
+    "provider": "Haryana City Gas Distribution Ltd. (HCG / HCGDL)",
+    "customerName": "Kuldeep Singh / Kuldeep Singh Raj Kumar",
+    "bpNumber": "1300180184",
+    "meterNumber": "Q1324374",
+    "meterModel": "Liberty Gas 12 (Secure Meters Smart Prepaid)",
+    "address": "O-104, Shanti Vihar, Sector 95, Gurugram, Haryana, 122505",
+    "contactPhone": "9958868413",
+    "contactEmail": "kspunia@123gmail.com",
+    "commissioningDate": "2026-10-03",
+    "tariffPerScm": 48.94,
+    "vatPercent": 5,
+    "minScmBiMonthly": 4,
+    "portalUrl": "https://customer.hcgonline.co.in/Home/Bill",
+    "supportPhone": "1800-180-2605",
+    "supportEmails": [
+      "info@hcggroup.co.in",
+      "info@hcgonline.co.in"
+    ],
+    "officeAddress": "A-149, Sushant Lok – 1, Gurugram, Haryana – 122002",
+    "officeTimings": "Mon–Sat: 10:00 AM – 06:00 PM • Sunday: Closed",
+    "officeMapUrl": "https://www.google.com/maps/search/?api=1&query=Haryana+City+Gas+A-149+Sushant+Lok+1+Gurugram+Haryana+122002",
+    "balanceCheckCode": "077",
+    "syncRechargeCode": "A2A",
+    "physicalMeterBalance": 104.48,
+    "physicalBalanceUpdatedAt": "2026-12-28 11:49 AM",
+    "appBalance": 4.48,
+    "appBalanceUpdatedAt": "2026-12-27"
+  },
+  "gasEvents": [
+    {
+      "id": "evt-2025-07-13-reg",
+      "date": "2025-07-13",
+      "time": "11:35 AM",
+      "category": "registration",
+      "title": "HCG PNG Registration & BP Created",
+      "source": "HCGDL SMS",
+      "amount": 9590,
+      "notes": "BP No. 1300180184 created for Kuldeep Singh. Paid ₹9,590.00 online as one-time Registration Charges (kept separate from prepaid gas billing ledger).",
+      "rawSms": "Dear kuldeep singh, Thank you for choosing Haryana City Gas Distribution Ltd. Your BP no has been created 1300180184. Please pay INR 9590.00 online via website through https://customer.hcgonline.co.in/Online/billpay for the Registration Charges.",
+      "images": [
+        "/uploads/hcgdl-registration-sms-2025-07-13.jpg"
+      ],
+      "isCapitalCharge": true,
+      "createdAt": "2025-07-13T06:05:00.000Z"
+    },
+    {
+      "id": "evt-2026-10-03-install",
+      "date": "2026-10-03",
+      "time": "06:34 PM – 06:44 PM",
+      "category": "recharge",
+      "title": "Installation, Flow Test & Initial ₹200 Recharge",
+      "source": "Secure Meters SMS",
+      "amount": 200,
+      "meterReading": 0.002,
+      "balanceAfter": 200,
+      "utrnCode": "86868...",
+      "a2aSynced": true,
+      "notes": "6:34 PM: Meter Q1324374 registered for Service Point 1300180184; pressure/flow tested (opening reading: 0.002 SCM). 6:39 PM: ₹200.00 Vend UTRN generated. 6:44 PM: Meter logged 'Low credit event' (18:44:52) and 'Supply ON event' (18:44:54).",
+      "rawSms": "Dear Consumer, Low credit event has been logged in your meter Q1324374 at 03 Oct 2026 18:44:52 SECURE. Dear Consumer, Supply ON event has been logged in your meter Q1324374 at 03 Oct 2026 18:44:54 SECURE.",
+      "images": [
+        "/uploads/secure-meters-sms-2026-10-03.jpg",
+        "/uploads/liberty-gas-12-meter.jpg"
+      ],
+      "createdAt": "2026-10-03T13:15:00.000Z"
+    },
+    {
+      "id": "evt-2026-10-10-inv1",
+      "date": "2026-10-10",
+      "category": "invoice",
+      "title": "1st Bi-Monthly Invoice (₹0.00)",
+      "source": "HCG Portal / App",
+      "amount": 0,
+      "scmUsed": 0,
+      "meterReading": 0.002,
+      "invoiceNo": "1300180184202601",
+      "dueDate": "2026-10-25",
+      "notes": "Period: 03-10-2026 to 10-10-2026. Meter Reading: 0.002 to 0.002 (0.000 SCM used). Payable: ₹0.00.",
+      "images": [],
+      "createdAt": "2026-10-10T06:00:00.000Z"
+    },
+    {
+      "id": "evt-2026-12-10-inv2",
+      "date": "2026-12-10",
+      "category": "invoice",
+      "title": "2nd Bi-Monthly Invoice (₹1.00)",
+      "source": "HCG Portal / App",
+      "amount": 1,
+      "scmUsed": 0.025,
+      "meterReading": 0.027,
+      "invoiceNo": "1300180184202602",
+      "dueDate": "2026-12-25",
+      "notes": "Period: 11-10-2026 to 10-12-2026 (Disconnection date: 09-01-2027). Meter Reading: 0.002 to 0.027 (0.025 SCM, likely from Oct 3 flow test). Breakdown: ₹1.22 (0.025 × ₹48.94) + ₹0.06 VAT − ₹0.28 rounding = ₹1.00.",
+      "images": [],
+      "createdAt": "2026-12-10T06:00:00.000Z"
+    },
+    {
+      "id": "evt-2026-12-20-pay",
+      "date": "2026-12-20",
+      "time": "09:35 PM",
+      "category": "bill_payment",
+      "title": "₹1.00 Bi-Monthly Bill Paid Online",
+      "source": "HCG Portal / App",
+      "amount": 1,
+      "txnId": "907897265",
+      "notes": "Paid ₹1.00 online against Invoice 1300180184202602. Reflected in HCG Ledger of Customer and App Payment Graph.",
+      "images": [],
+      "createdAt": "2026-12-20T16:05:00.000Z"
+    },
+    {
+      "id": "evt-2026-12-27-bal",
+      "date": "2026-12-27",
+      "category": "meter_reading",
+      "title": "Balance Check — ₹4.48 Left (4 SCM Minimum Deduction Noted)",
+      "source": "Physical Meter",
+      "balanceAfter": 4.48,
+      "notes": "HCG Portal, HCG Connect App, and physical meter all showed ₹4.48 available. Total deducted over 85 days (03 Oct – 27 Dec 2026): ₹195.52 (₹200 − ₹4.48), despite only ₹1.28 actual gas usage (0.025 SCM). Closely matches the 4 SCM bi-monthly minimum billing rule (4 × ₹48.94 = ₹195.76).",
+      "images": [],
+      "createdAt": "2026-12-27T12:00:00.000Z"
+    },
+    {
+      "id": "evt-2026-12-28-rech",
+      "date": "2026-12-28",
+      "time": "11:49 AM",
+      "category": "recharge",
+      "title": "₹100.00 Prepaid Recharge & A2A Meter Sync",
+      "source": "HCG Portal / App",
+      "amount": 100,
+      "balanceAfter": 104.48,
+      "utrnCode": "85496 05354 12097 11005",
+      "a2aSynced": true,
+      "txnId": "TXN1635508591740",
+      "bankRef": "909834244",
+      "notes": "Recharged ₹100.00 via HCG Connect App. Secure Meters SMS & App generated Top-Up Code 85496 05354 12097 11005. Pressed A2A on physical Liberty Gas 12 keypad; meter balance updated immediately from ₹4.48 to ₹104.48. App Payment Graph for Dec-26 shows ₹101 (₹1 + ₹100).",
+      "images": [
+        "/uploads/hcg-app-recharge-2026-12-28.jpg"
+      ],
+      "createdAt": "2026-12-28T06:19:50.000Z"
+    }
+  ],
+  "sectionEntries": [],
+  "mediaItems": [
+    {
+      "id": "media-daikin-bill-2026",
+      "category": "appliances",
+      "title": "Daikin 1T 5-Star AC (FTKM35XV16 × 3) Proforma Invoice #3323",
+      "url": "/uploads/daikin-ac-bill-2026-08-07.jpg",
+      "mimeType": "image/jpeg",
+      "date": "2026-08-07",
+      "notes": "GSS / Lüvaire • ₹38,000 × 3 = ₹1,14,000 • Installed 03 Oct 2026 (₹7,100)",
+      "createdAt": "2026-08-07T06:00:00.000Z"
+    },
+    {
+      "id": "media-gym-pass-280",
+      "category": "o104",
+      "roomTag": "gym_society",
+      "title": "Vihara Fitness Centre Pass #GM 280 (Neel Kamal — O-104 Owner)",
+      "url": "/uploads/vihara-gym-pass-280.jpg",
+      "mimeType": "image/jpeg",
+      "date": "2026-10-18",
+      "notes": "Valid 18/10/2026 to 17/01/2027 • Non-Transferable",
+      "createdAt": "2026-10-18T06:00:00.000Z"
+    },
+    {
+      "id": "media-gym-rates",
+      "category": "o104",
+      "roomTag": "gym_society",
+      "title": "Vihara Fitness Centre Fee Structure (Owner / Tenant / Guest)",
+      "url": "/uploads/vihara-gym-rates.jpg",
+      "mimeType": "image/jpeg",
+      "date": "2026-10-18",
+      "notes": "Owner ₹1,050/mo, ₹2,625/qtr, ₹5,513/half-yr, ₹10,500/yr (incl. 5% GST)",
+      "createdAt": "2026-10-18T06:01:00.000Z"
+    }
+  ],
+  "aiSummary": {
+    "content": "### Tower O-104 — HCG Gas Connection Summary\n\n- **Current Physical Meter Balance:** **₹104.48** (press `077` on Liberty Gas 12 to check anytime; synced via `A2A` on 28 Dec 2026 after ₹100 recharge).\n- **HCG App Displayed Balance:** ₹4.48 (app lags behind physical meter — always trust the Liberty Gas 12 LCD after pressing `A2A`).\n- **Total Prepaid Recharges:** ₹300.00 (₹200 on 03 Oct 2026 + ₹100 on 28 Dec 2026), plus ₹1.00 bi-monthly bill payment. One-time registration of ₹9,590.00 (13 Jul 2025) is tracked separately.\n- **Key Watchpoint (Minimum Billing):** Over 85 days (Oct–Dec 2026), **₹195.52** was deducted despite only **0.025 SCM** (~₹1.28) actual usage, matching HCG's **4 SCM bi-monthly minimum billing rule** (4 × ₹48.94 = ₹195.76).\n- **Next Action:** Keep balance above ₹210 before the next bi-monthly cycle to avoid low-credit cutoff, and press `A2A` after recharging in the HCG Connect app.",
+    "visibleToFamily": true,
+    "lastGeneratedAt": "2026-12-28T07:00:00.000Z",
+    "lastEditedAt": "2026-12-28T07:00:00.000Z",
+    "editedByAdmin": false
+  }
+}

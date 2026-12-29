@@ -87,7 +87,7 @@ export function HouseSummaryTab({
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer shadow-sm"
           >
             <ImageIcon className="h-3.5 w-3.5" />
-            O-104 Room Photos
+            O-104 Flat Photos
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
