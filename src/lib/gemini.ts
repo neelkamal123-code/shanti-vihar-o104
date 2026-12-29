@@ -131,38 +131,41 @@ ${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No 
 export async function parseSectionEntryWithGemini(params: {
   section: SectionKey;
   rawText?: string;
-  fileBase64?: string;
-  fileMimeType?: string;
+  files?: Array<{ base64: string; mimeType: string; name: string }>;
   contextDb: HomeDb;
 }): Promise<{ draft: ParsedSectionEntryDraft; modelUsed: string }> {
   const today = new Date().toISOString().slice(0, 10);
-  const prompt = `You are a smart home document & note parser for Tower O (Flats 104 & 102), Shanti Vihar, Sector 95, Gurugram.
-Target section: "${params.section}" (e.g. house104 = O-104 house summary/gym/society/maintenance, house102 = O-102 rental flat rent ₹19,000 to Sonia Dagar, gas = HCG gas, appliances = appliances/measurements/bills, electricity = electricity meter/bills).
+  const fileCount = params.files?.length || 0;
+  const prompt = `You are a smart home & vehicle document parser for Tower O (Flats 104 & 102), Shanti Vihar, Sector 95, Gurugram (including Maruti Suzuki WagonR DL12CJ0818).
+Target section: "${params.section}" (house104 = O-104 summary/gym/society, house102 = O-102 rent ₹19,000 to Sonia Dagar, gas = HCG gas, appliances = appliances/measurements/bills, electricity = electricity meter/bills, wagonr = Car WagonR DL12CJ0818 PUC, insurance, Bosch service, tyres, battery, bills).
 
-Analyze the uploaded image or PDF (could be a bill, rent receipt, gym pass, measurement sketch, electricity bill, or notice) and/or pasted text.
+Analyze ALL ${fileCount > 0 ? `${fileCount} attached image/PDF file(s)` : "provided text"} and/or pasted notes.
+If multiple bills/documents are attached, combine all key details clearly in "notes" (itemized by document with dates, amounts, odometer KM, PUC/policy validity, invoice numbers, and vendor names) and sum the total amount if applicable.
 Return a pure JSON object (no markdown code fences):
 {
   "title": "short clear descriptive title",
   "date": "YYYY-MM-DD (default ${today} if not visible)",
   "amount": number or null,
-  "notes": "clean, detailed bullet/sentence summary of every important number, date, name, dimension, or reference extracted",
+  "notes": "clean, detailed bullet/sentence summary of every important number, date, KM reading, validity date, name, dimension, or reference extracted",
   "confidenceNote": "brief note on what was extracted clearly"
 }
 
-${params.rawText ? `Admin-provided text/note:\n"""\n${params.rawText}\n"""` : "No extra text provided; extract everything from the attached image/PDF."}`;
+${params.rawText ? `Admin-provided text/note:\n"""\n${params.rawText}\n"""` : "No extra text provided; extract everything from the attached image/PDF file(s)."}`;
 
   const parts: Array<
     | { text: string }
     | { inlineData: { mimeType: string; data: string } }
   > = [{ text: prompt }];
 
-  if (params.fileBase64 && params.fileMimeType) {
-    parts.push({
-      inlineData: {
-        mimeType: params.fileMimeType,
-        data: params.fileBase64,
-      },
-    });
+  if (params.files && params.files.length > 0) {
+    for (const f of params.files) {
+      parts.push({
+        inlineData: {
+          mimeType: f.mimeType,
+          data: f.base64,
+        },
+      });
+    }
   }
 
   const { text, modelUsed } = await generateWithFallback(parts, {

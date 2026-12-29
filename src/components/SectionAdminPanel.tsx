@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
+  X,
 } from "lucide-react";
 import type {
   HomeDb,
@@ -52,7 +53,8 @@ export function SectionAdminPanel({
     );
 
   const [openMode, setOpenMode] = useState<"closed" | "ai" | "manual">("closed");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [rawText, setRawText] = useState("");
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,28 +65,35 @@ export function SectionAdminPanel({
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
-  const [attachment, setAttachment] = useState<SectionAttachment | null>(null);
+  const [attachments, setAttachments] = useState<SectionAttachment[]>([]);
   const [parsedByAi, setParsedByAi] = useState(false);
   const [confidenceNote, setConfidenceNote] = useState("");
   const [modelUsed, setModelUsed] = useState("");
 
   function resetForm() {
-    setFile(null);
+    setFiles([]);
     setRawText("");
     setTitle("");
     setDate(new Date().toISOString().slice(0, 10));
     setAmount("");
     setNotes("");
-    setAttachment(null);
+    setAttachments([]);
     setParsedByAi(false);
     setConfidenceNote("");
     setModelUsed("");
     setError("");
   }
 
+  function addIncomingFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const incoming = Array.from(fileList).filter((f) => f.size > 0);
+    if (incoming.length === 0) return;
+    setFiles((prev) => [...prev, ...incoming]);
+  }
+
   async function handleParseWithAi() {
-    if (!file && !rawText.trim()) {
-      setError("Attach an image/PDF or type/paste a note first.");
+    if (files.length === 0 && !rawText.trim()) {
+      setError("Drag & drop image(s)/PDF(s) or type/paste a note first.");
       return;
     }
     setParsing(true);
@@ -92,7 +101,9 @@ export function SectionAdminPanel({
     try {
       const fd = new FormData();
       fd.append("section", section);
-      if (file) fd.append("file", file);
+      for (const f of files) {
+        fd.append("files", f);
+      }
       if (rawText.trim()) fd.append("rawText", rawText.trim());
 
       const res = await fetch("/api/ai/section-parse", {
@@ -101,7 +112,7 @@ export function SectionAdminPanel({
       });
       const data = (await res.json()) as {
         draft?: ParsedSectionEntryDraft;
-        attachment?: SectionAttachment | null;
+        attachments?: SectionAttachment[];
         modelUsed?: string;
         error?: string;
       };
@@ -116,7 +127,10 @@ export function SectionAdminPanel({
       setNotes(data.draft.notes || "");
       setConfidenceNote(data.draft.confidenceNote || "");
       setModelUsed(data.modelUsed || "gemini");
-      if (data.attachment) setAttachment(data.attachment);
+      if (Array.isArray(data.attachments) && data.attachments.length > 0) {
+        setAttachments(data.attachments);
+        setFiles([]);
+      }
       setParsedByAi(true);
       setOpenMode("manual");
     } catch {
@@ -135,25 +149,22 @@ export function SectionAdminPanel({
     setSaving(true);
     setError("");
     try {
-      let finalAttachment = attachment;
-      if (!finalAttachment && file) {
+      const finalAttachments: SectionAttachment[] = [...attachments];
+      for (const f of files) {
         const fd = new FormData();
-        fd.append("file", file);
+        fd.append("file", f);
         const upRes = await fetch("/api/upload", { method: "POST", body: fd });
-        const upData = (await upRes.json()) as {
-          url?: string;
-          filename?: string;
-        };
+        const upData = (await upRes.json()) as { url?: string };
         if (upRes.ok && upData.url) {
-          finalAttachment = {
+          finalAttachments.push({
             url: upData.url,
-            name: file.name,
+            name: f.name,
             mimeType:
-              file.type ||
-              (file.name.toLowerCase().endsWith(".pdf")
+              f.type ||
+              (f.name.toLowerCase().endsWith(".pdf")
                 ? "application/pdf"
                 : "image/jpeg"),
-          };
+          });
         }
       }
 
@@ -166,7 +177,7 @@ export function SectionAdminPanel({
           date,
           amount: amount !== "" ? Number(amount) : null,
           notes: notes.trim(),
-          attachments: finalAttachment ? [finalAttachment] : [],
+          attachments: finalAttachments,
           parsedByAi,
         }),
       });
@@ -197,15 +208,15 @@ export function SectionAdminPanel({
   if (!isAdmin && entries.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900">
             {sectionLabel} — Notes, PDFs &amp; AI Log ({entries.length})
           </h3>
           <p className="text-xs text-slate-500">
-            Upload images/PDFs, write notes, or parse receipts &amp; documents
-            with Gemini AI
+            Drag &amp; drop multiple images/PDFs, write notes, or parse bills
+            in bulk with Gemini AI
           </p>
         </div>
 
@@ -240,7 +251,7 @@ export function SectionAdminPanel({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Parse with AI (Image / PDF / Note)
+                Parse with AI (Bulk Image / PDF)
               </button>
               <button
                 onClick={() => {
@@ -250,7 +261,7 @@ export function SectionAdminPanel({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-800 transition cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Note / PDF / Image
+                Add Note / Bulk Files
               </button>
             </>
           )}
@@ -264,22 +275,41 @@ export function SectionAdminPanel({
         </div>
       )}
 
-      {/* AI Parse Input Mode */}
+      {/* AI Parse Input Mode (Multi-file Drag & Drop) */}
       {isAdmin && openMode === "ai" && (
         <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-white p-4 cursor-pointer transition text-center">
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+                addIncomingFiles(e.dataTransfer.files);
+              }}
+              className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 cursor-pointer transition text-center ${
+                isDragging
+                  ? "border-indigo-600 bg-indigo-100/60"
+                  : "border-indigo-300 hover:border-indigo-500 bg-white"
+              }`}
+            >
               <Upload className="h-6 w-6 text-indigo-600 mb-1.5" />
               <span className="text-xs font-semibold text-slate-800">
-                {file ? file.name : "Upload Image or PDF (Optional)"}
+                {files.length > 0
+                  ? `${files.length} file${files.length > 1 ? "s" : ""} ready — drop more to add`
+                  : "Drag & drop multiple images or PDFs here"}
               </span>
               <span className="text-[11px] text-slate-500 mt-0.5">
-                JPG, PNG, WEBP, or PDF bill/receipt
+                Or click to select multiple bills, PUC, receipts, PDFs
               </span>
               <input
                 type="file"
+                multiple
                 accept="image/*,application/pdf,.pdf"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                onChange={(e) => addIncomingFiles(e.target.files)}
                 className="hidden"
               />
             </label>
@@ -288,10 +318,34 @@ export function SectionAdminPanel({
               rows={4}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder={`Write or paste any ${sectionLabel} note, rent payment, bill text, or measurement to parse with Gemini...`}
+              placeholder={`Optional text/notes for ${sectionLabel} to parse along with dropped bills/PDFs...`}
               className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
             />
           </div>
+
+          {files.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {files.map((f, idx) => (
+                <span
+                  key={`${f.name}-${idx}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-xs text-slate-700"
+                >
+                  <span className="max-w-[180px] truncate font-medium">
+                    {f.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFiles((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="flex justify-end gap-2">
             <button
@@ -303,14 +357,15 @@ export function SectionAdminPanel({
             </button>
             <button
               type="button"
-              disabled={parsing || (!file && !rawText.trim())}
+              disabled={parsing || (files.length === 0 && !rawText.trim())}
               onClick={handleParseWithAi}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
             >
               {parsing ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Parsing with Gemini...
+                  Parsing {files.length > 1 ? `${files.length} files` : ""} with
+                  Gemini...
                 </>
               ) : (
                 <>
@@ -347,7 +402,7 @@ export function SectionAdminPanel({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Oct Rent Paid to Sonia Dagar / Society Notice PDF"
+                placeholder="e.g. WagonR PUC & Insurance Bills / Rent Receipt"
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </div>
@@ -373,33 +428,85 @@ export function SectionAdminPanel({
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="19000"
+                placeholder="3500"
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </div>
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Attach Image or PDF (Optional)
+                Attach Multiple Images or PDFs (Drag &amp; Drop or Browse)
               </label>
-              {attachment ? (
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-emerald-800">
-                  <span className="truncate">{attachment.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAttachment(null)}
-                    className="text-rose-600 hover:underline ml-2 cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : (
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  addIncomingFiles(e.dataTransfer.files);
+                }}
+                className={`flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs font-semibold cursor-pointer transition ${
+                  isDragging
+                    ? "border-emerald-500 bg-emerald-100/50 text-emerald-800"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400"
+                }`}
+              >
+                <Upload className="h-4 w-4 text-emerald-600" />
+                <span>
+                  Drop files here or click to add ({attachments.length + files.length}{" "}
+                  attached)
+                </span>
                 <input
                   type="file"
+                  multiple
                   accept="image/*,application/pdf,.pdf"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800"
+                  onChange={(e) => addIncomingFiles(e.target.files)}
+                  className="hidden"
                 />
+              </label>
+
+              {(attachments.length > 0 || files.length > 0) && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {attachments.map((att, idx) => (
+                    <span
+                      key={`att-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] text-emerald-800"
+                    >
+                      <span className="max-w-[150px] truncate">{att.name}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachments((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
+                        }
+                        className="text-rose-600 cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                  {files.map((f, idx) => (
+                    <span
+                      key={`f-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2 py-1 text-[11px] text-slate-700"
+                    >
+                      <span className="max-w-[150px] truncate">{f.name}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiles((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="text-rose-600 cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
 
@@ -408,10 +515,10 @@ export function SectionAdminPanel({
                 Notes / Details
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Write details, measurements, payment ref, etc."
+                placeholder="Write details, bill breakdown, KM reading, payment ref, etc."
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
               />
             </div>

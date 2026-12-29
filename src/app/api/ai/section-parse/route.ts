@@ -18,26 +18,42 @@ export async function POST(req: Request) {
     const section = ((formData.get("section") as string | null) ||
       "other") as SectionKey;
     const rawText = ((formData.get("rawText") as string | null) || "").trim();
-    const file = formData.get("file");
 
-    let fileBase64: string | undefined;
-    let fileMimeType: string | undefined;
-    let attachment: SectionAttachment | null = null;
+    const multiFiles = formData
+      .getAll("files")
+      .filter((f): f is File => f instanceof File && f.size > 0);
+    const singleFile = formData.get("file");
+    const incomingFiles: File[] =
+      multiFiles.length > 0
+        ? multiFiles
+        : singleFile instanceof File && singleFile.size > 0
+          ? [singleFile]
+          : [];
 
-    if (file instanceof File && file.size > 0) {
+    const parsedFiles: Array<{
+      base64: string;
+      mimeType: string;
+      name: string;
+    }> = [];
+    const attachments: SectionAttachment[] = [];
+
+    for (const file of incomingFiles) {
       const saved = await saveUploadedImage(file, section);
-      fileBase64 = saved.buffer.toString("base64");
-      fileMimeType = saved.mimeType;
-      attachment = {
+      parsedFiles.push({
+        base64: saved.buffer.toString("base64"),
+        mimeType: saved.mimeType,
+        name: saved.originalName,
+      });
+      attachments.push({
         url: saved.url,
         name: saved.originalName,
         mimeType: saved.mimeType,
-      };
+      });
     }
 
-    if (!rawText && !fileBase64) {
+    if (!rawText && parsedFiles.length === 0) {
       return NextResponse.json(
-        { error: "Please attach an image/PDF or write/paste text to parse." },
+        { error: "Please drop/attach image(s) or PDF(s), or write/paste text." },
         { status: 400 },
       );
     }
@@ -46,12 +62,16 @@ export async function POST(req: Request) {
     const { draft, modelUsed } = await parseSectionEntryWithGemini({
       section,
       rawText,
-      fileBase64,
-      fileMimeType,
+      files: parsedFiles,
       contextDb: db,
     });
 
-    return NextResponse.json({ draft, attachment, modelUsed });
+    return NextResponse.json({
+      draft,
+      attachments,
+      attachment: attachments[0] || null,
+      modelUsed,
+    });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to parse with Gemini.";
