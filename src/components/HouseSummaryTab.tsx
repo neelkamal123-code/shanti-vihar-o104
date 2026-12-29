@@ -14,15 +14,30 @@ import {
   Building2,
   Maximize2,
   Search,
+  Dumbbell,
+  Image as ImageIcon,
+  ArrowRight,
 } from "lucide-react";
-import type { HomeDb } from "@/lib/types";
+import type { HomeDb, UserRole } from "@/lib/types";
+import { SectionAdminPanel } from "./SectionAdminPanel";
 
 interface HouseSummaryTabProps {
   db: HomeDb;
+  role: UserRole;
+  onDbChange: (db: HomeDb) => void;
+  onOpenLightbox: (url: string) => void;
+  onOpenO104Images: () => void;
 }
 
-export function HouseSummaryTab({ db }: HouseSummaryTabProps) {
+export function HouseSummaryTab({
+  db,
+  role,
+  onDbChange,
+  onOpenLightbox,
+  onOpenO104Images,
+}: HouseSummaryTabProps) {
   const { houseSummary, homeInfo } = db;
+  const { gym } = houseSummary;
   const [copiedWifi, setCopiedWifi] = useState(false);
   const [neighbourQuery, setNeighbourQuery] = useState("");
 
@@ -45,7 +60,7 @@ export function HouseSummaryTab({ db }: HouseSummaryTabProps) {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
             <Home className="h-6 w-6 text-amber-600" />
@@ -56,25 +71,36 @@ export function HouseSummaryTab({ db }: HouseSummaryTabProps) {
                 O-104 {homeInfo.society} — House Summary
               </h2>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                {homeInfo.sector}, {homeInfo.city}
+                {homeInfo.sector}, {homeInfo.city} • {homeInfo.pinCode}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Flat area specs, parking slots, society Wi-Fi, maintenance, bills
-              portal, known neighbours &amp; tower projects
+              Flat area specs, parking slots, Vihara Fitness Centre gym pass,
+              club Wi-Fi, maintenance, bills portal &amp; known neighbours
             </p>
           </div>
         </div>
 
-        <a
-          href={houseSummary.billsSiteUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition shrink-0"
-        >
-          Society Bills (Liberty Online)
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={onOpenO104Images}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer shadow-sm"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            O-104 Room Photos
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+
+          <a
+            href={houseSummary.billsSiteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition shrink-0"
+          >
+            Society Bills (Liberty Online)
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
       </div>
 
       {/* Flat Area Grid */}
@@ -195,6 +221,111 @@ export function HouseSummaryTab({ db }: HouseSummaryTabProps) {
           </div>
         </div>
       </div>
+
+      {/* Vihara Fitness Centre (Gym) Details Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center">
+              <Dumbbell className="h-4 w-4 text-rose-600" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                {gym.centreName} — Gym Membership &amp; Fee Structure
+              </h3>
+              <p className="text-xs text-slate-500">{gym.location}</p>
+            </div>
+          </div>
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 w-fit">
+            Pass ID: {gym.passId} • {gym.category}
+          </span>
+        </div>
+
+        {/* Member Pass Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div className="text-slate-500">Member</div>
+            <div className="font-bold text-slate-900 mt-0.5">
+              {gym.memberName} (Age {gym.age})
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div className="text-slate-500">Flat No.</div>
+            <div className="font-bold text-slate-900 mt-0.5">{gym.flatNo}</div>
+          </div>
+          <div className="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3">
+            <div className="text-emerald-800">Valid From</div>
+            <div className="font-bold text-slate-900 mt-0.5 font-mono">
+              {gym.validFrom}
+            </div>
+          </div>
+          <div className="rounded-xl bg-amber-50/60 border border-amber-200 p-3">
+            <div className="text-amber-800">Valid To</div>
+            <div className="font-bold text-slate-900 mt-0.5 font-mono">
+              {gym.validTo}
+            </div>
+          </div>
+        </div>
+
+        {/* Fee Structure Table */}
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th className="px-3.5 py-2.5 font-bold">Member</th>
+                <th className="px-3.5 py-2.5 font-bold">Monthly</th>
+                <th className="px-3.5 py-2.5 font-bold">Quarterly</th>
+                <th className="px-3.5 py-2.5 font-bold">Half-Yearly</th>
+                <th className="px-3.5 py-2.5 font-bold">Yearly</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-slate-800">
+              {gym.fees.map((row) => (
+                <tr key={row.memberType} className="hover:bg-slate-50/60">
+                  <td className="px-3.5 py-2.5 font-bold">{row.memberType}</td>
+                  <td className="px-3.5 py-2.5">{row.monthly}</td>
+                  <td className="px-3.5 py-2.5">{row.quarterly}</td>
+                  <td className="px-3.5 py-2.5">{row.halfYearly}</td>
+                  <td className="px-3.5 py-2.5">{row.yearly}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p className="text-[11px] text-slate-500">
+            <strong>{gym.offerHeading}:</strong> {gym.offerNote}
+          </p>
+          <div className="flex gap-2 shrink-0">
+            {gym.images.map((imgUrl, idx) => (
+              <button
+                key={imgUrl}
+                onClick={() => onOpenLightbox(imgUrl)}
+                className="group relative h-14 w-20 rounded-lg overflow-hidden border border-slate-300 hover:border-rose-400 bg-white cursor-pointer"
+                title="View gym photo"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imgUrl}
+                  alt={`Gym photo ${idx + 1}`}
+                  className="h-full w-full object-cover group-hover:scale-105 transition"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Universal Admin Upload / Note / PDF / AI Parse Panel for House O-104 */}
+      <SectionAdminPanel
+        section="house104"
+        sectionLabel="House O-104 (Construction, Society & General Notes)"
+        db={db}
+        role={role}
+        onDbChange={onDbChange}
+        onOpenLightbox={onOpenLightbox}
+      />
 
       {/* Known Neighbours & Society Projects */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

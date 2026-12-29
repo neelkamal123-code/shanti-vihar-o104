@@ -1,5 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
-import type { GasEvent, GasAccountInfo, HomeDb, ParsedGasEventDraft } from "./types";
+import type {
+  GasEvent,
+  GasAccountInfo,
+  HomeDb,
+  ParsedGasEventDraft,
+  ParsedSectionEntryDraft,
+  SectionKey,
+} from "./types";
 
 const PRIMARY_MODEL = "gemini-helium";
 const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-4-neon"];
@@ -66,13 +73,13 @@ Account details:
 - Meter No: ${params.contextDb.gasAccount.meterNumber} (${params.contextDb.gasAccount.meterModel})
 - Tariff: ₹${params.contextDb.gasAccount.tariffPerScm}/SCM + ${params.contextDb.gasAccount.vatPercent}% VAT, min ${params.contextDb.gasAccount.minScmBiMonthly} SCM bi-monthly.
 
-Analyze the provided image (could be an HCG Connect app screenshot, Liberty Gas 12 physical meter LCD photo, Secure Meters SMS screenshot, HCGDL SMS screenshot, or bi-monthly bill) and/or pasted text.
+Analyze the provided image/PDF and/or pasted text.
 Extract a single structured JSON object matching this exact shape (no markdown code fences, pure JSON):
 {
   "date": "YYYY-MM-DD (default ${today} if not visible)",
   "time": "optional e.g. 11:49 AM",
   "category": "one of: recharge | invoice | bill_payment | sms_event | meter_reading | registration | note",
-  "title": "short clear title e.g. ₹100 Prepaid Recharge or Low Credit SMS Event",
+  "title": "short clear title",
   "source": "one of: HCG Portal / App | Secure Meters SMS | HCGDL SMS | Physical Meter | Manual / AI",
   "amount": number or null,
   "scmUsed": number or null,
@@ -84,14 +91,14 @@ Extract a single structured JSON object matching this exact shape (no markdown c
   "txnId": "string or null",
   "bankRef": "string or null",
   "dueDate": "YYYY-MM-DD or null",
-  "notes": "clear 1-3 sentence explanation of all extracted details, including any discrepancy or A2A reminder",
+  "notes": "clear 1-3 sentence explanation of all extracted details",
   "rawSms": "verbatim SMS text if visible, else null",
   "detectedPhysicalBalance": number or null,
   "detectedAppBalance": number or null,
   "confidenceNote": "brief note on what was read clearly vs estimated"
 }
 
-${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No extra text provided; rely on the image."}`;
+${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No extra text provided; rely on the attached file."}`;
 
   const parts: Array<
     | { text: string }
@@ -121,6 +128,57 @@ ${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No 
   return { draft, modelUsed };
 }
 
+export async function parseSectionEntryWithGemini(params: {
+  section: SectionKey;
+  rawText?: string;
+  fileBase64?: string;
+  fileMimeType?: string;
+  contextDb: HomeDb;
+}): Promise<{ draft: ParsedSectionEntryDraft; modelUsed: string }> {
+  const today = new Date().toISOString().slice(0, 10);
+  const prompt = `You are a smart home document & note parser for Tower O (Flats 104 & 102), Shanti Vihar, Sector 95, Gurugram.
+Target section: "${params.section}" (e.g. house104 = O-104 house summary/gym/society/maintenance, house102 = O-102 rental flat rent ₹19,000 to Sonia Dagar, gas = HCG gas, appliances = appliances/measurements/bills, electricity = electricity meter/bills).
+
+Analyze the uploaded image or PDF (could be a bill, rent receipt, gym pass, measurement sketch, electricity bill, or notice) and/or pasted text.
+Return a pure JSON object (no markdown code fences):
+{
+  "title": "short clear descriptive title",
+  "date": "YYYY-MM-DD (default ${today} if not visible)",
+  "amount": number or null,
+  "notes": "clean, detailed bullet/sentence summary of every important number, date, name, dimension, or reference extracted",
+  "confidenceNote": "brief note on what was extracted clearly"
+}
+
+${params.rawText ? `Admin-provided text/note:\n"""\n${params.rawText}\n"""` : "No extra text provided; extract everything from the attached image/PDF."}`;
+
+  const parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: prompt }];
+
+  if (params.fileBase64 && params.fileMimeType) {
+    parts.push({
+      inlineData: {
+        mimeType: params.fileMimeType,
+        data: params.fileBase64,
+      },
+    });
+  }
+
+  const { text, modelUsed } = await generateWithFallback(parts, {
+    responseMimeType: "application/json",
+  });
+
+  const cleaned = text
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+
+  const draft = JSON.parse(cleaned) as ParsedSectionEntryDraft;
+  return { draft, modelUsed };
+}
+
 export interface AdminAiCommandPlan {
   explanation: string;
   addEvents?: Array<Omit<GasEvent, "id" | "createdAt" | "images">>;
@@ -136,7 +194,7 @@ export async function planAdminNaturalLanguageUpdate(
   db: HomeDb,
 ): Promise<{ plan: AdminAiCommandPlan; modelUsed: string }> {
   const today = new Date().toISOString().slice(0, 10);
-  const prompt = `You are the Admin Natural-Language Database Controller for Tower O, Flat 104, Shanti Vihar, Sector 95, Gurugram.
+  const prompt = `You are the Admin Natural-Language Database Controller for Tower O, Flats 104 & 102, Shanti Vihar, Sector 95, Gurugram.
 Today's date is ${today}.
 
 Current Home Database JSON:
@@ -189,7 +247,7 @@ Convert this instruction into a precise JSON mutation plan (no markdown code fen
 
 Rules:
 - Only include fields that are actually requested by the Admin. Omit empty arrays or null/unchanged fields.
-- If the Admin logs a recharge or balance check and mentions a new physical meter balance or app balance, include updateGasAccount with the updated balance and timestamp!
+- If the Admin logs a recharge or balance check and mentions a new physical meter balance or app balance, include updateGasAccount with the updated balance and timestamp.
 - Keep all Rupee numbers accurate.`;
 
   const { text, modelUsed } = await generateWithFallback([{ text: prompt }], {
@@ -230,9 +288,9 @@ export async function askHomeAssistantWithGemini(
   question: string,
   db: HomeDb,
 ): Promise<{ answer: string; modelUsed: string }> {
-  const prompt = `You are the helpful Home Utility Assistant for ${db.homeInfo.tower}, Flat ${db.homeInfo.flat}, ${db.homeInfo.society}, ${db.homeInfo.sector}, ${db.homeInfo.city}.
+  const prompt = `You are the helpful Home Utility Assistant for ${db.homeInfo.tower}, Flats 104 & 102, ${db.homeInfo.society}, ${db.homeInfo.sector}, ${db.homeInfo.city}.
 
-Answer the user's question accurately using ONLY the home database below. If drafting a support email to HCG (info@hcgonline.co.in / 1800-180-2605), include the exact BP Number, Meter Number, dates, invoice numbers, and Rupee math.
+Answer the user's question accurately using ONLY the home database below (which includes House O-104 summary, Gym details, Neighbours, House O-102 rental details, Appliances & Measurements, Daikin AC bills, HCG Gas logs, and all section notes). If drafting a support email to HCG (info@hcgonline.co.in / 1800-180-2605), include the exact BP Number, Meter Number, dates, invoice numbers, and Rupee math.
 
 Home Database:
 ${JSON.stringify(db, null, 2)}

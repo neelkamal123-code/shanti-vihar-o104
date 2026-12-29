@@ -27,6 +27,7 @@ import {
 import type { GasEvent, GasEventCategory, HomeDb, UserRole } from "@/lib/types";
 import { AiParserModal } from "./AiParserModal";
 import { MarkdownView } from "./MarkdownView";
+import { SectionAdminPanel } from "./SectionAdminPanel";
 
 interface GasTabProps {
   db: HomeDb;
@@ -945,6 +946,16 @@ export function GasTab({
           })}
         </div>
       </div>
+
+      {/* Universal Admin Upload / Note / PDF / AI Parse Panel */}
+      <SectionAdminPanel
+        section="gas"
+        sectionLabel="Gas Connection — Extra PDFs, Bills & Notes"
+        db={db}
+        role={role}
+        onDbChange={onDbChange}
+        onOpenLightbox={onOpenLightbox}
+      />
 
       {modalMode && (
         <AiParserModal

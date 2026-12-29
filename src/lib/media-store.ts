@@ -9,11 +9,19 @@ const BLOB_MEDIA_STORE = "shanti-vihar-o104-media";
 export async function saveUploadedImage(
   file: File,
   prefix = "upload",
-): Promise<{ url: string; filename: string; buffer: Buffer; mimeType: string }> {
+): Promise<{
+  url: string;
+  filename: string;
+  originalName: string;
+  buffer: Buffer;
+  mimeType: string;
+}> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
-  const mimeType = file.type || "image/jpeg";
-  const ext = path.extname(file.name) || ".jpg";
+  const ext = path.extname(file.name) || (file.type === "application/pdf" ? ".pdf" : ".jpg");
+  const mimeType =
+    file.type ||
+    (ext.toLowerCase() === ".pdf" ? "application/pdf" : "image/jpeg");
   const safeBase = path
     .basename(file.name, ext)
     .replace(/[^a-zA-Z0-9_-]/g, "-")
@@ -28,6 +36,7 @@ export async function saveUploadedImage(
     return {
       url: `/api/media/${encodeURIComponent(filename)}`,
       filename,
+      originalName: file.name,
       buffer,
       mimeType,
     };
@@ -40,6 +49,7 @@ export async function saveUploadedImage(
   return {
     url: `/uploads/${filename}`,
     filename,
+    originalName: file.name,
     buffer,
     mimeType,
   };
@@ -54,6 +64,6 @@ export async function getBlobImage(
   const contentType =
     typeof entry.metadata?.contentType === "string"
       ? entry.metadata.contentType
-      : "image/jpeg";
+      : "application/octet-stream";
   return { data: entry.data, contentType };
 }

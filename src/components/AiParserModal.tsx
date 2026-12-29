@@ -270,7 +270,7 @@ export function AiParserModal({ mode, onClose, onSaved }: AiParserModalProps) {
                   </span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf,.pdf"
                     onChange={handleFileChange}
                     className="hidden"
                   />

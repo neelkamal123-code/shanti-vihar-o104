@@ -1,6 +1,28 @@
 export type UserRole = "family" | "admin";
 
-export type MediaCategory = "gas" | "electricity" | "appliances";
+export type MediaCategory =
+  | "o104"
+  | "o102"
+  | "gas"
+  | "electricity"
+  | "appliances";
+
+export type O104RoomTag =
+  | "room1"
+  | "room2"
+  | "drawing_room"
+  | "balconies"
+  | "kitchen"
+  | "bathrooms"
+  | "gym_society";
+
+export type SectionKey =
+  | "house104"
+  | "house102"
+  | "gas"
+  | "appliances"
+  | "electricity"
+  | "other";
 
 export type GasEventCategory =
   | "recharge"
@@ -45,10 +67,30 @@ export interface GasEvent {
 export interface MediaItem {
   id: string;
   category: MediaCategory;
+  roomTag?: O104RoomTag;
   title: string;
   url: string;
+  mimeType?: string;
   date: string;
   notes?: string;
+  createdAt: string;
+}
+
+export interface SectionAttachment {
+  url: string;
+  name: string;
+  mimeType: string;
+}
+
+export interface SectionEntry {
+  id: string;
+  section: SectionKey;
+  title: string;
+  date: string;
+  amount?: number;
+  notes: string;
+  attachments: SectionAttachment[];
+  parsedByAi?: boolean;
   createdAt: string;
 }
 
@@ -94,8 +136,10 @@ export interface HomeInfo {
   pinCode: string;
   tower: string;
   flat: string;
+  copyAddress: string;
   towersRange: string;
   biodataAppUrl: string;
+  portfolioAppUrl: string;
 }
 
 export interface NeighbourEntry {
@@ -110,6 +154,31 @@ export interface FlatProjectInfo {
   description: string;
 }
 
+export interface GymFeeRow {
+  memberType: string;
+  monthly: string;
+  quarterly: string;
+  halfYearly: string;
+  yearly: string;
+}
+
+export interface GymDetailsInfo {
+  centreName: string;
+  location: string;
+  passId: string;
+  memberName: string;
+  age: number;
+  flatNo: string;
+  category: string;
+  validFrom: string;
+  validTo: string;
+  issuedDate: string;
+  offerHeading: string;
+  offerNote: string;
+  fees: GymFeeRow[];
+  images: string[];
+}
+
 export interface HouseSummaryInfo {
   totalArea: string;
   extraDimensions: string[];
@@ -122,8 +191,19 @@ export interface HouseSummaryInfo {
   viharaClubWifi: string;
   maintenanceMonthly: string;
   billsSiteUrl: string;
+  gym: GymDetailsInfo;
   neighbours: NeighbourEntry[];
   flatProjects: FlatProjectInfo[];
+}
+
+export interface House102SummaryInfo {
+  flatLabel: string;
+  status: string;
+  shiftedDate: string;
+  monthlyRent: string;
+  payTo: string;
+  paymentWindow: string;
+  notes: string;
 }
 
 export interface MeasurementEntry {
@@ -159,10 +239,12 @@ export interface AppliancePurchase {
 export interface HomeDb {
   homeInfo: HomeInfo;
   houseSummary: HouseSummaryInfo;
+  house102Summary: House102SummaryInfo;
   measurements: MeasurementEntry[];
   appliancePurchases: AppliancePurchase[];
   gasAccount: GasAccountInfo;
   gasEvents: GasEvent[];
+  sectionEntries: SectionEntry[];
   mediaItems: MediaItem[];
   aiSummary: AiSummaryState;
 }
@@ -198,5 +280,13 @@ export interface ParsedGasEventDraft {
   rawSms?: string | null;
   detectedPhysicalBalance?: number | null;
   detectedAppBalance?: number | null;
+  confidenceNote?: string;
+}
+
+export interface ParsedSectionEntryDraft {
+  title: string;
+  date: string;
+  amount?: number | null;
+  notes: string;
   confidenceNote?: string;
 }

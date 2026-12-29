@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { readDb, writeDb } from "@/lib/db";
 import { saveUploadedImage } from "@/lib/media-store";
-import type { MediaCategory, MediaItem } from "@/lib/types";
+import type { MediaCategory, MediaItem, O104RoomTag } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const session = await requireRole("admin");
@@ -15,7 +17,9 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const file = formData.get("file");
     const category =
-      ((formData.get("category") as string | null) as MediaCategory) || "gas";
+      ((formData.get("category") as string | null) as MediaCategory) || "o104";
+    const roomTag =
+      ((formData.get("roomTag") as string | null) as O104RoomTag | "") || "";
     const title = ((formData.get("title") as string | null) || "").trim();
     const date =
       ((formData.get("date") as string | null) || "").trim() ||
@@ -23,7 +27,10 @@ export async function POST(req: Request) {
     const notes = ((formData.get("notes") as string | null) || "").trim();
 
     if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ error: "Please choose an image." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please choose an image or PDF." },
+        { status: 400 },
+      );
     }
 
     const uploaded = await saveUploadedImage(file, category);
@@ -31,8 +38,10 @@ export async function POST(req: Request) {
     const item: MediaItem = {
       id: `media-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
       category,
+      roomTag: category === "o104" && roomTag ? roomTag : undefined,
       title: title || file.name,
       url: uploaded.url,
+      mimeType: uploaded.mimeType,
       date,
       notes: notes || undefined,
       createdAt: new Date().toISOString(),

@@ -7,7 +7,7 @@ import type { HomeDb, UserRole } from "./types";
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const BLOB_STORE_NAME = "shanti-vihar-o104-data";
-const BLOB_DB_KEY = "home-db-v2";
+const BLOB_DB_KEY = "home-db-v3";
 
 export function isNetlifyRuntime(): boolean {
   return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
@@ -19,6 +19,14 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     houseSummary: {
       ...INITIAL_HOME_DB.houseSummary,
       ...(raw.houseSummary || {}),
+      gym: {
+        ...INITIAL_HOME_DB.houseSummary.gym,
+        ...(raw.houseSummary?.gym || {}),
+      },
+    },
+    house102Summary: {
+      ...INITIAL_HOME_DB.house102Summary,
+      ...(raw.house102Summary || {}),
     },
     measurements:
       Array.isArray(raw.measurements) && raw.measurements.length > 0
@@ -32,6 +40,7 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     gasEvents: Array.isArray(raw.gasEvents)
       ? raw.gasEvents
       : INITIAL_HOME_DB.gasEvents,
+    sectionEntries: Array.isArray(raw.sectionEntries) ? raw.sectionEntries : [],
     mediaItems:
       Array.isArray(raw.mediaItems) && raw.mediaItems.length > 0
         ? raw.mediaItems
@@ -39,6 +48,11 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     aiSummary: { ...INITIAL_HOME_DB.aiSummary, ...(raw.aiSummary || {}) },
   };
   merged.gasEvents = [...merged.gasEvents].sort((a, b) => {
+    const cmp = b.date.localeCompare(a.date);
+    if (cmp !== 0) return cmp;
+    return (b.createdAt || "").localeCompare(a.createdAt || "");
+  });
+  merged.sectionEntries = [...merged.sectionEntries].sort((a, b) => {
     const cmp = b.date.localeCompare(a.date);
     if (cmp !== 0) return cmp;
     return (b.createdAt || "").localeCompare(a.createdAt || "");
@@ -86,7 +100,6 @@ export async function readDb(): Promise<HomeDb> {
         2500,
       )) as Partial<HomeDb> | null;
       if (data) return hydrateDb(data);
-      // Fast path: return seed immediately without blocking cold read on a write
       return hydrateDb(INITIAL_HOME_DB);
     } catch {
       return hydrateDb(INITIAL_HOME_DB);

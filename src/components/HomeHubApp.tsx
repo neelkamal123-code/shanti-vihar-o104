@@ -20,18 +20,25 @@ import {
   AlertCircle,
   HeartHandshake,
   RefreshCw,
+  Copy,
+  Check,
+  Globe,
+  Key,
 } from "lucide-react";
-import type { HomeDb, UserRole } from "@/lib/types";
+import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
 import { HouseSummaryTab } from "./HouseSummaryTab";
+import { House102Tab } from "./House102Tab";
 import { GasTab } from "./GasTab";
 import { AppliancesTab } from "./AppliancesTab";
 import { AiStudioTab } from "./AiStudioTab";
 import { MediaGalleryTab } from "./MediaGalleryTab";
 import { VaultTab } from "./VaultTab";
+import { SectionAdminPanel } from "./SectionAdminPanel";
 
 type TabId =
   | "house"
+  | "house102"
   | "gas"
   | "electricity"
   | "appliances"
@@ -44,7 +51,11 @@ export function HomeHubApp() {
   const [role, setRole] = useState<UserRole | null>(null);
   const [db, setDb] = useState<HomeDb | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [activeTab, setActiveTab] = useState<TabId>("gas");
+  const [activeTab, setActiveTab] = useState<TabId>("house");
+  const [mediaInitialCat, setMediaInitialCat] = useState<MediaCategory | "all">(
+    "o104",
+  );
+  const [copiedAddr, setCopiedAddr] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -105,7 +116,10 @@ export function HomeHubApp() {
     init();
   }, []);
 
-  async function handleAuthenticated(newRole: UserRole, initialDb: HomeDb | null) {
+  async function handleAuthenticated(
+    newRole: UserRole,
+    initialDb: HomeDb | null,
+  ) {
     setRole(newRole);
     if (initialDb) {
       setDb(initialDb);
@@ -169,6 +183,13 @@ export function HomeHubApp() {
     setLoadError("");
   }
 
+  function handleCopyAddress() {
+    if (!db) return;
+    navigator.clipboard.writeText(db.homeInfo.copyAddress);
+    setCopiedAddr(true);
+    setTimeout(() => setCopiedAddr(false), 1800);
+  }
+
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500">
@@ -222,7 +243,8 @@ export function HomeHubApp() {
     icon: React.ComponentType<{ className?: string }>;
     badge?: string;
   }[] = [
-    { id: "house", label: "House O-104 Summary", icon: Building, badge: "New" },
+    { id: "house", label: "House O-104 Summary", icon: Building, badge: "Main" },
+    { id: "house102", label: "House O-102 Summary", icon: Key, badge: "Stay" },
     { id: "gas", label: "Gas Connection (HCG)", icon: Flame, badge: "Live" },
     {
       id: "appliances",
@@ -254,25 +276,43 @@ export function HomeHubApp() {
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
-              <Home className="h-5 w-5 text-emerald-600" />
+        {/* Brand + Copy Address Button */}
+        <div className="p-4 border-b border-slate-200 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                <Home className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold text-slate-900 leading-tight truncate">
+                  {db.homeInfo.tower}, Flat {db.homeInfo.flat}
+                </h1>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {db.homeInfo.society} • {db.homeInfo.sector}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-bold text-slate-900 leading-tight">
-                {db.homeInfo.tower}, Flat {db.homeInfo.flat}
-              </h1>
-              <p className="text-[11px] text-slate-500">
-                {db.homeInfo.society} • {db.homeInfo.sector}
-              </p>
-            </div>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
+
           <button
-            onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+            onClick={handleCopyAddress}
+            className="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50/40 px-2.5 py-1.5 text-[11px] text-slate-600 transition cursor-pointer"
+            title={db.homeInfo.copyAddress}
           >
-            <X className="h-5 w-5" />
+            <span className="truncate font-medium">
+              {copiedAddr ? "Address Copied!" : "Copy Full O-104 Address"}
+            </span>
+            {copiedAddr ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            )}
           </button>
         </div>
 
@@ -306,10 +346,10 @@ export function HomeHubApp() {
                 {item.badge && (
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
-                      item.badge === "Live"
+                      item.badge === "Live" || item.badge === "Main"
                         ? "bg-emerald-100 text-emerald-700"
-                        : item.badge === "New"
-                          ? "bg-amber-100 text-amber-800"
+                        : item.badge === "Stay"
+                          ? "bg-indigo-100 text-indigo-700"
                           : "bg-slate-100 text-slate-500"
                     }`}
                   >
@@ -321,16 +361,17 @@ export function HomeHubApp() {
           })}
         </nav>
 
-        {/* Separate External Family App Link */}
+        {/* Separate Apps Section */}
         <div className="p-3 border-t border-slate-200 space-y-2 bg-slate-50/70">
           <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Separate Family App
+            Separate Apps
           </div>
+
           <a
             href={db.homeInfo.biodataAppUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between gap-2 rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100/70 px-3 py-2.5 transition"
+            className="flex items-center justify-between gap-2 rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100/70 px-3 py-2 transition"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <HeartHandshake className="h-4 w-4 text-pink-600 shrink-0" />
@@ -345,8 +386,29 @@ export function HomeHubApp() {
             </div>
             <ExternalLink className="h-3.5 w-3.5 text-pink-600 shrink-0" />
           </a>
-          <div className="px-2 pt-1 text-[10px] text-slate-500">
-            Society Towers: {db.homeInfo.towersRange} • {db.homeInfo.city} (
+
+          <a
+            href={db.homeInfo.portfolioAppUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100/70 px-3 py-2 transition"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Globe className="h-4 w-4 text-indigo-600 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-indigo-900 truncate">
+                  Neel Kamal Portfolio
+                </div>
+                <div className="text-[10px] text-indigo-700/80 truncate">
+                  neelkamalpunia.netlify.app
+                </div>
+              </div>
+            </div>
+            <ExternalLink className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+          </a>
+
+          <div className="px-2 pt-0.5 text-[10px] text-slate-500">
+            Towers: {db.homeInfo.towersRange} • {db.homeInfo.city} (
             {db.homeInfo.pinCode})
           </div>
         </div>
@@ -425,7 +487,27 @@ export function HomeHubApp() {
 
         {/* Active Tab View */}
         <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
-          {activeTab === "house" && <HouseSummaryTab db={db} />}
+          {activeTab === "house" && (
+            <HouseSummaryTab
+              db={db}
+              role={role}
+              onDbChange={setDb}
+              onOpenLightbox={setLightboxUrl}
+              onOpenO104Images={() => {
+                setMediaInitialCat("o104");
+                setActiveTab("media");
+              }}
+            />
+          )}
+
+          {activeTab === "house102" && (
+            <House102Tab
+              db={db}
+              role={role}
+              onDbChange={setDb}
+              onOpenLightbox={setLightboxUrl}
+            />
+          )}
 
           {activeTab === "gas" && (
             <GasTab
@@ -437,37 +519,53 @@ export function HomeHubApp() {
           )}
 
           {activeTab === "electricity" && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-3">
-              <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
-                <Zap className="h-6 w-6 text-amber-600" />
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-3">
+                <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+                  <Zap className="h-6 w-6 text-amber-600" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Electricity Meter Tab
+                </h2>
+                <p className="text-sm text-slate-600 max-w-lg mx-auto">
+                  Society &amp; electricity bills portal:{" "}
+                  <a
+                    href={db.houseSummary.billsSiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-emerald-700 font-semibold underline"
+                  >
+                    libertyonline.com
+                  </a>
+                  . Upload electricity bills, PDFs, or meter photos below and
+                  parse them with Gemini AI anytime!
+                </p>
               </div>
-              <h2 className="text-xl font-bold text-slate-900">
-                Electricity Meter Tab — Next Phase
-              </h2>
-              <p className="text-sm text-slate-600 max-w-lg mx-auto">
-                Ready to add your Tower O-104 electricity meter (Grid + DG power
-                backup split, prepaid/postpaid recharges, society CAM bills via{" "}
-                <a
-                  href={db.houseSummary.billsSiteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-emerald-700 underline"
-                >
-                  libertyonline.com
-                </a>
-                , and Gemini bill/meter photo OCR).
-              </p>
+              <SectionAdminPanel
+                section="electricity"
+                sectionLabel="Electricity Meter (Bills, Readings & PDFs)"
+                db={db}
+                role={role}
+                onDbChange={setDb}
+                onOpenLightbox={setLightboxUrl}
+              />
             </div>
           )}
 
           {activeTab === "appliances" && (
-            <AppliancesTab db={db} onOpenLightbox={setLightboxUrl} />
+            <AppliancesTab
+              db={db}
+              role={role}
+              onDbChange={setDb}
+              onOpenLightbox={setLightboxUrl}
+            />
           )}
 
           {activeTab === "media" && (
             <MediaGalleryTab
               db={db}
               role={role}
+              initialCategory={mediaInitialCat}
               onDbChange={setDb}
               onOpenLightbox={setLightboxUrl}
             />

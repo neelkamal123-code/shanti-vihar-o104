@@ -10,14 +10,22 @@ import {
   Calendar,
   Image as ImageIcon,
 } from "lucide-react";
-import type { HomeDb } from "@/lib/types";
+import type { HomeDb, UserRole } from "@/lib/types";
+import { SectionAdminPanel } from "./SectionAdminPanel";
 
 interface AppliancesTabProps {
   db: HomeDb;
+  role: UserRole;
+  onDbChange: (db: HomeDb) => void;
   onOpenLightbox: (url: string) => void;
 }
 
-export function AppliancesTab({ db, onOpenLightbox }: AppliancesTabProps) {
+export function AppliancesTab({
+  db,
+  role,
+  onDbChange,
+  onOpenLightbox,
+}: AppliancesTabProps) {
   const applianceDims = db.measurements.filter((m) => m.group === "appliances");
   const furnitureDims = db.measurements.filter((m) => m.group === "furniture");
   const ventDims = db.measurements.filter((m) => m.group === "vents");
@@ -254,6 +262,16 @@ export function AppliancesTab({ db, onOpenLightbox }: AppliancesTabProps) {
           </div>
         ))}
       </div>
+
+      {/* Universal Admin Upload / Note / PDF / AI Parse Panel */}
+      <SectionAdminPanel
+        section="appliances"
+        sectionLabel="Appliances & Measurements (Bills, Warranties, PDFs & Notes)"
+        db={db}
+        role={role}
+        onDbChange={onDbChange}
+        onOpenLightbox={onOpenLightbox}
+      />
     </div>
   );
 }
