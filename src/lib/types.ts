@@ -5,7 +5,8 @@ export type MediaCategory =
   | "o102"
   | "gas"
   | "electricity"
-  | "appliances";
+  | "appliances"
+  | "wagonr";
 
 export type O104RoomTag =
   | "room1"
@@ -15,7 +16,9 @@ export type O104RoomTag =
   | "kitchen"
   | "bathrooms"
   | "gym_society"
-  | "misc";
+  | "misc"
+  | "bills"
+  | "car_images";
 
 export type SectionKey =
   | "house104"
@@ -23,6 +26,7 @@ export type SectionKey =
   | "gas"
   | "appliances"
   | "electricity"
+  | "wagonr"
   | "other";
 
 export type GasEventCategory =
@@ -237,10 +241,58 @@ export interface AppliancePurchase {
   images: string[];
 }
 
+export interface WagonRInsurance {
+  id: string;
+  label: string;
+  provider: string;
+  period: string;
+  premium: string;
+  idv: string;
+  active?: boolean;
+}
+
+export interface WagonRTimelineEvent {
+  id: string;
+  date: string;
+  displayDate: string;
+  category: "purchase" | "service" | "tyre" | "battery" | "insurance" | "rc" | "maintenance";
+  title: string;
+  km?: string;
+  amount?: string;
+  details: string;
+  linkUrl?: string;
+  linkLabel?: string;
+}
+
+export interface WagonRSummaryInfo {
+  regNo: string;
+  model: string;
+  chassisNo: string;
+  engineNo: string;
+  purchaseDate: string;
+  purchasePrice: string;
+  purchaseKm: string;
+  purchasedFrom: string;
+  rcRegDate: string;
+  rcValidUpto: string;
+  boschName: string;
+  boschLocation: string;
+  boschUrl: string;
+  boschMembershipNo: string;
+  boschMembershipStart: string;
+  boschFirstServiceDate: string;
+  boschValidUpto: string;
+  batterySummary: string;
+  tyreWarrantyNotes: string[];
+  insurances: WagonRInsurance[];
+  timeline: WagonRTimelineEvent[];
+}
+
 export interface HomeDb {
   homeInfo: HomeInfo;
   houseSummary: HouseSummaryInfo;
   house102Summary: House102SummaryInfo;
+  wagonR: WagonRSummaryInfo;
   measurements: MeasurementEntry[];
   appliancePurchases: AppliancePurchase[];
   gasAccount: GasAccountInfo;

@@ -29,6 +29,7 @@ import {
   RotateCcw,
   Share2,
   Download,
+  Car,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
@@ -36,6 +37,7 @@ import { HouseSummaryTab } from "./HouseSummaryTab";
 import { House102Tab } from "./House102Tab";
 import { GasTab } from "./GasTab";
 import { AppliancesTab } from "./AppliancesTab";
+import { WagonRTab } from "./WagonRTab";
 import { AiStudioTab } from "./AiStudioTab";
 import { MediaGalleryTab } from "./MediaGalleryTab";
 import { VaultTab } from "./VaultTab";
@@ -47,6 +49,7 @@ type TabId =
   | "gas"
   | "electricity"
   | "appliances"
+  | "wagonr"
   | "media"
   | "vault"
   | "ai";
@@ -287,18 +290,13 @@ export function HomeHubApp() {
     id: TabId;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
   }[] = [
-    { id: "house", label: "House O-104 Summary", icon: Building, badge: "Main" },
-    { id: "house102", label: "House O-102 Summary", icon: Key, badge: "Stay" },
-    { id: "gas", label: "Gas Connection (HCG)", icon: Flame, badge: "Live" },
-    {
-      id: "appliances",
-      label: "Appliances & Sizes",
-      icon: Ruler,
-      badge: "Live",
-    },
-    { id: "electricity", label: "Electricity Meter", icon: Zap, badge: "Next" },
+    { id: "house", label: "House O-104 Summary", icon: Building },
+    { id: "house102", label: "House O-102 Summary", icon: Key },
+    { id: "gas", label: "Gas Connection (HCG)", icon: Flame },
+    { id: "appliances", label: "Appliances & Sizes", icon: Ruler },
+    { id: "wagonr", label: "Car — WagonR", icon: Car },
+    { id: "electricity", label: "Electricity Meter", icon: Zap },
     { id: "media", label: "Media & Proofs", icon: ImageIcon },
     { id: "vault", label: "Credential Vault", icon: KeyRound },
     { id: "ai", label: "Gemini AI Studio", icon: Sparkles },
@@ -389,19 +387,6 @@ export function HomeHubApp() {
                   />
                   {item.label}
                 </span>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
-                      item.badge === "Live" || item.badge === "Main"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : item.badge === "Stay"
-                          ? "bg-indigo-100 text-indigo-700"
-                          : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -614,6 +599,19 @@ export function HomeHubApp() {
               role={role}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
+            />
+          )}
+
+          {activeTab === "wagonr" && (
+            <WagonRTab
+              db={db}
+              role={role}
+              onDbChange={setDb}
+              onOpenLightbox={openLightbox}
+              onOpenWagonRMedia={() => {
+                setMediaInitialCat("wagonr");
+                setActiveTab("media");
+              }}
             />
           )}
 

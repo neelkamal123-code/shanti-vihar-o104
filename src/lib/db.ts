@@ -7,7 +7,7 @@ import type { HomeDb, UserRole } from "./types";
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const BLOB_STORE_NAME = "shanti-vihar-o104-data";
-const BLOB_DB_KEY = "home-db-v3";
+const BLOB_DB_KEY = "home-db-v4";
 
 export function isNetlifyRuntime(): boolean {
   return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
@@ -27,6 +27,10 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
     house102Summary: {
       ...INITIAL_HOME_DB.house102Summary,
       ...(raw.house102Summary || {}),
+    },
+    wagonR: {
+      ...INITIAL_HOME_DB.wagonR,
+      ...(raw.wagonR || {}),
     },
     measurements:
       Array.isArray(raw.measurements) && raw.measurements.length > 0

@@ -57,7 +57,8 @@ export async function POST(req: Request) {
         id: `media-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
         category,
         roomTag:
-          (category === "o104" || category === "o102") && roomTag
+          (category === "o104" || category === "o102" || category === "wagonr") &&
+          roomTag
             ? roomTag
             : undefined,
         title:
