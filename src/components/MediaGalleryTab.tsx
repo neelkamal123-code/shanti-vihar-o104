@@ -140,6 +140,7 @@ export function MediaGalleryTab({
   const [bulkMoving, setBulkMoving] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(24);
 
   // Destination prompt when dropping/selecting files while on "All Media" or "O-104 Media -> All"
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -219,8 +220,10 @@ export function MediaGalleryTab({
         : a.date.localeCompare(b.date),
     );
 
-  const allVisibleIds = visibleItems.map((i) => i.id);
+  const paginatedItems = visibleItems.slice(0, visibleLimit);
+  const hasMoreItems = visibleItems.length > visibleLimit;
 
+  const allVisibleIds = visibleItems.map((i) => i.id);
   const allVisibleSelected =
     allVisibleIds.length > 0 &&
     allVisibleIds.every((id) => selectedIds.includes(id));
@@ -260,7 +263,7 @@ export function MediaGalleryTab({
         try {
           const files: File[] = [];
           for (let i = 0; i < itemsToShare.length; i++) {
-            const res = await fetch(fullUrls[i]);
+            const res = await fetch(fullUrls[i], { cache: "force-cache" });
             const blob = await res.blob();
             const rawName =
               itemsToShare[i].url.split("/").pop()?.split("?")[0] ||
@@ -526,6 +529,7 @@ export function MediaGalleryTab({
                   setActiveCat(tab.id);
                   setActiveRoom("all_rooms");
                   setSelectedIds([]);
+                  setVisibleLimit(24);
                 }}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                   active
@@ -756,8 +760,9 @@ export function MediaGalleryTab({
           {isAdmin && "Drag & drop images or PDFs into the box above to upload."}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visibleItems.map((item) => {
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {paginatedItems.map((item) => {
             const isPdf = item.mimeType === "application/pdf";
             const isSelectable = isAdmin;
             const isSelected = selectedIds.includes(item.id);
@@ -818,6 +823,8 @@ export function MediaGalleryTab({
                     <img
                       src={item.url}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                     />
                   </div>
@@ -870,6 +877,18 @@ export function MediaGalleryTab({
               </div>
             );
           })}
+          </div>
+          {hasMoreItems && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((n) => n + 24)}
+                className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer"
+              >
+                Load More ({visibleItems.length - visibleLimit} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
 

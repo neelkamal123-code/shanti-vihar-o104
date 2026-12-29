@@ -89,6 +89,53 @@ export function WagonRTab({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [linkingIns, setLinkingIns] = useState<WagonRInsurance | null>(null);
   const [uploadingInsDoc, setUploadingInsDoc] = useState(false);
+  const [showHistoryPdfModal, setShowHistoryPdfModal] = useState(false);
+  const [uploadingHistoryPdf, setUploadingHistoryPdf] = useState(false);
+
+  async function savePrePurchaseHistoryPdf(
+    doc: { url: string; name: string } | null,
+  ) {
+    const res = await fetch("/api/home", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        wagonR: {
+          prePurchaseHistoryPdfUrl: doc?.url || "",
+          prePurchaseHistoryPdfName: doc?.name || "",
+        },
+      }),
+    });
+    if (res.ok) {
+      const updated = (await res.json()) as HomeDb;
+      onDbChange(updated);
+      setShowHistoryPdfModal(false);
+    }
+  }
+
+  async function handleUploadHistoryPdf(file: File | null) {
+    if (!file) return;
+    setUploadingHistoryPdf(true);
+    try {
+      const fd = new FormData();
+      fd.append("files", file);
+      fd.append("category", "wagonr");
+      fd.append("roomTag", "bills");
+      fd.append("title", "WagonR Complete Service History (Before Purchase)");
+      const upRes = await fetch("/api/media", { method: "POST", body: fd });
+      const upData = (await upRes.json()) as {
+        items?: Array<{ url: string; title: string }>;
+      };
+      const uploaded = upData.items?.[0];
+      if (upRes.ok && uploaded) {
+        await savePrePurchaseHistoryPdf({
+          url: uploaded.url,
+          name: file.name,
+        });
+      }
+    } finally {
+      setUploadingHistoryPdf(false);
+    }
+  }
 
   async function saveInsuranceDoc(
     insuranceId: string,
@@ -226,14 +273,53 @@ export function WagonRTab({
           </div>
         </div>
 
-        <button
-          onClick={onOpenWagonRMedia}
-          className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 px-3.5 py-2.5 lg:py-2 text-xs font-semibold text-white transition cursor-pointer shadow-sm shrink-0"
-        >
-          <ImageIcon className="h-3.5 w-3.5" />
-          WagonR Bills &amp; Photos
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          {car.prePurchaseHistoryPdfUrl ? (
+            <div className="flex items-center gap-1">
+              <a
+                href={car.prePurchaseHistoryPdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3.5 py-2.5 lg:py-2 text-xs font-semibold text-rose-800 transition"
+                title={car.prePurchaseHistoryPdfName || "Complete Service History (Before Purchase)"}
+              >
+                <FileText className="h-3.5 w-3.5 text-rose-600" />
+                Pre-Purchase History (PDF)
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryPdfModal(true)}
+                  className="px-2.5 py-2.5 lg:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600 cursor-pointer"
+                  title="Change or unlink PDF"
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+          ) : (
+            isAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowHistoryPdfModal(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2.5 lg:py-2 text-xs font-semibold text-indigo-800 transition cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Attach Pre-Purchase History PDF
+              </button>
+            )
+          )}
+
+          <button
+            onClick={onOpenWagonRMedia}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 px-3.5 py-2.5 lg:py-2 text-xs font-semibold text-white transition cursor-pointer shadow-sm"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            WagonR Bills &amp; Photos
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Insurance Cards */}
@@ -614,6 +700,116 @@ export function WagonRTab({
         onDbChange={onDbChange}
         onOpenLightbox={onOpenLightbox}
       />
+
+      {/* Attach Pre-Purchase Complete Service History PDF Modal (Admin Only) */}
+      {showHistoryPdfModal && isAdmin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+          onClick={() => setShowHistoryPdfModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Pre-Purchase Service History PDF
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Complete Maruti service history before purchasing DL12CJ0818
+                </p>
+              </div>
+              <button
+                onClick={() => setShowHistoryPdfModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 p-4 cursor-pointer transition text-center">
+              {uploadingHistoryPdf ? (
+                <Loader2 className="h-6 w-6 text-rose-600 animate-spin mb-1" />
+              ) : (
+                <Upload className="h-6 w-6 text-rose-600 mb-1" />
+              )}
+              <span className="text-xs font-bold text-rose-900">
+                {uploadingHistoryPdf
+                  ? "Uploading PDF..."
+                  : "Upload Service History PDF"}
+              </span>
+              <span className="text-[11px] text-slate-500 mt-0.5">
+                Also saved under Media &amp; Proofs → WagonR → Bills
+              </span>
+              <input
+                type="file"
+                accept="application/pdf,.pdf,image/*"
+                disabled={uploadingHistoryPdf}
+                onChange={(e) =>
+                  void handleUploadHistoryPdf(e.target.files?.[0] || null)
+                }
+                className="hidden"
+              />
+            </label>
+
+            <div className="space-y-2">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                <FolderSearch className="h-3.5 w-3.5 text-indigo-600" />
+                Or Pick Existing File from Media &amp; Proofs
+              </span>
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                {db.mediaItems
+                  .filter(
+                    (m) =>
+                      m.mimeType === "application/pdf" ||
+                      m.url.toLowerCase().endsWith(".pdf") ||
+                      m.category === "wagonr",
+                  )
+                  .map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() =>
+                        void savePrePurchaseHistoryPdf({
+                          url: m.url,
+                          name: m.title,
+                        })
+                      }
+                      className="w-full text-left px-3 py-2 hover:bg-indigo-50/60 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                    >
+                      <span className="truncate font-medium text-slate-800">
+                        {m.title}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                        {m.category}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+
+            {car.prePurchaseHistoryPdfUrl && (
+              <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => void savePrePurchaseHistoryPdf(null)}
+                  className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Remove link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryPdfModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Link Insurance Policy PDF / Image Modal (Admin Only) */}
       {linkingIns && isAdmin && (

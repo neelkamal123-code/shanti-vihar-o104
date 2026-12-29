@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { readDb, sanitizeDbForRole, writeDb } from "@/lib/db";
-import type { GasAccountInfo } from "@/lib/types";
+import type { HomeDb } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,19 +21,55 @@ export async function PATCH(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as {
-      gasAccount?: Partial<GasAccountInfo>;
-    };
+    const body = (await req.json()) as Partial<HomeDb>;
     const db = await readDb();
-    if (body.gasAccount) {
-      db.gasAccount = {
-        ...db.gasAccount,
-        ...body.gasAccount,
+
+    if (body.homeInfo) {
+      db.homeInfo = { ...db.homeInfo, ...body.homeInfo };
+    }
+    if (body.houseSummary) {
+      db.houseSummary = {
+        ...db.houseSummary,
+        ...body.houseSummary,
+        gym: body.houseSummary.gym
+          ? { ...db.houseSummary.gym, ...body.houseSummary.gym }
+          : db.houseSummary.gym,
       };
     }
+    if (body.house102Summary) {
+      db.house102Summary = { ...db.house102Summary, ...body.house102Summary };
+    }
+    if (body.wagonR) {
+      db.wagonR = {
+        ...db.wagonR,
+        ...body.wagonR,
+        puc: body.wagonR.puc
+          ? { ...db.wagonR.puc, ...body.wagonR.puc }
+          : db.wagonR.puc,
+      };
+    }
+    if (Array.isArray(body.measurements)) {
+      db.measurements = body.measurements;
+    }
+    if (Array.isArray(body.appliancePurchases)) {
+      db.appliancePurchases = body.appliancePurchases;
+    }
+    if (body.gasAccount) {
+      db.gasAccount = { ...db.gasAccount, ...body.gasAccount };
+    }
+    if (Array.isArray(body.gasEvents)) {
+      db.gasEvents = body.gasEvents;
+    }
+    if (body.aiSummary) {
+      db.aiSummary = { ...db.aiSummary, ...body.aiSummary };
+    }
+
     await writeDb(db);
     return NextResponse.json(await readDb());
   } catch {
-    return NextResponse.json({ error: "Failed to update account." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Failed to update home data." },
+      { status: 400 },
+    );
   }
 }

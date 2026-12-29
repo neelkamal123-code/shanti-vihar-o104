@@ -31,9 +31,14 @@ import {
   Download,
   Car,
   Search,
+  Pencil,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
+import {
+  AdminSectionEditorModal,
+  type EditableSection,
+} from "./AdminSectionEditorModal";
 import { HouseSummaryTab } from "./HouseSummaryTab";
 import { House102Tab } from "./House102Tab";
 import { GasTab } from "./GasTab";
@@ -68,6 +73,9 @@ export function HomeHubApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
+  const [editingSection, setEditingSection] = useState<EditableSection | null>(
+    null,
+  );
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [shareMsg, setShareMsg] = useState("");
@@ -86,7 +94,7 @@ export function HomeHubApp() {
     try {
       if (navigator.share) {
         try {
-          const res = await fetch(fullUrl);
+          const res = await fetch(fullUrl, { cache: "force-cache" });
           const blob = await res.blob();
           const filename =
             lightboxUrl.split("/").pop()?.split("?")[0] || "image.jpg";
@@ -677,6 +685,26 @@ export function HomeHubApp() {
               <span className="hidden md:inline">Search app...</span>
             </button>
 
+            {isAdmin &&
+              (activeTab === "house" ||
+                activeTab === "house102" ||
+                activeTab === "gas" ||
+                activeTab === "appliances" ||
+                activeTab === "wagonr") && (
+                <button
+                  onClick={() =>
+                    setEditingSection(
+                      activeTab === "house" ? "house104" : activeTab,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[11px] sm:text-xs font-semibold text-indigo-800 cursor-pointer whitespace-nowrap"
+                  title="Edit any details in this tab (Admin only)"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Edit Tab</span>
+                </button>
+              )}
+
             {/* Role Indicator */}
             <div
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border whitespace-nowrap ${
@@ -891,6 +919,16 @@ export function HomeHubApp() {
           })}
         </nav>
       </div>
+
+      {/* Admin Universal Section Editor Modal */}
+      {editingSection && isAdmin && (
+        <AdminSectionEditorModal
+          section={editingSection}
+          db={db}
+          onClose={() => setEditingSection(null)}
+          onSaved={setDb}
+        />
+      )}
 
       {/* Global App Search Modal */}
       {globalSearchOpen && (

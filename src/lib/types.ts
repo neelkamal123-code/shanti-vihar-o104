@@ -308,6 +308,8 @@ export interface WagonRSummaryInfo {
   boschValidUpto: string;
   batterySummary: string;
   tyreWarrantyNotes: string[];
+  prePurchaseHistoryPdfUrl?: string;
+  prePurchaseHistoryPdfName?: string;
   puc: WagonRPucInfo;
   insurances: WagonRInsurance[];
   timeline: WagonRTimelineEvent[];
