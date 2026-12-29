@@ -26,6 +26,7 @@ import {
   FolderInput,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, O104RoomTag, UserRole } from "@/lib/types";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface MediaGalleryTabProps {
   db: HomeDb;
@@ -399,25 +400,38 @@ export function MediaGalleryTab({
   ) {
     if (files.length === 0) return;
     setUploading(true);
-    setUploadStatus(
-      `Uploading ${files.length} file${files.length > 1 ? "s" : ""}...`,
-    );
+    let latestDb: HomeDb | null = null;
+    let uploadedCount = 0;
+
     try {
-      const fd = new FormData();
-      for (const f of files) {
-        fd.append("files", f);
+      for (let i = 0; i < files.length; i++) {
+        setUploadStatus(
+          `Compressing & uploading ${i + 1} of ${files.length}...`,
+        );
+        const readyFile = await compressImageFile(files[i]);
+        const fd = new FormData();
+        fd.append("files", readyFile);
+        fd.append("category", targetCat);
+        if (
+          (targetCat === "o104" || targetCat === "o102" || targetCat === "wagonr") &&
+          targetRoom
+        ) {
+          fd.append("roomTag", targetRoom);
+        }
+        const res = await fetch("/api/media", { method: "POST", body: fd });
+        const data = (await res.json()) as { db?: HomeDb; error?: string };
+        if (res.ok && data.db) {
+          latestDb = data.db;
+          uploadedCount++;
+          onDbChange(data.db);
+        } else {
+          setUploadStatus(
+            data.error || `Failed on file ${i + 1} (${files[i].name}).`,
+          );
+        }
       }
-      fd.append("category", targetCat);
-      if (
-        (targetCat === "o104" || targetCat === "o102" || targetCat === "wagonr") &&
-        targetRoom
-      ) {
-        fd.append("roomTag", targetRoom);
-      }
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const data = (await res.json()) as { db?: HomeDb; error?: string };
-      if (res.ok && data.db) {
-        onDbChange(data.db);
+
+      if (latestDb) {
         setActiveCat(targetCat);
         if (
           (targetCat === "o104" || targetCat === "o102" || targetCat === "wagonr") &&
@@ -426,11 +440,9 @@ export function MediaGalleryTab({
           setActiveRoom(targetRoom);
         }
         setUploadStatus(
-          `Uploaded ${files.length} file${files.length > 1 ? "s" : ""} successfully!`,
+          `Uploaded ${uploadedCount} of ${files.length} file${files.length > 1 ? "s" : ""} successfully!`,
         );
-        setTimeout(() => setUploadStatus(""), 2500);
-      } else {
-        setUploadStatus(data.error || "Upload failed.");
+        setTimeout(() => setUploadStatus(""), 2800);
       }
     } catch {
       setUploadStatus("Network error while uploading.");

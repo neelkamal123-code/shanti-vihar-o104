@@ -30,6 +30,7 @@ import type {
   WagonRTimelineEvent,
 } from "@/lib/types";
 import { SectionAdminPanel } from "./SectionAdminPanel";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface WagonRTabProps {
   db: HomeDb;
@@ -115,8 +116,9 @@ export function WagonRTab({
     setUploadingInsDoc(true);
     try {
       // Save directly to Media & Proofs -> WagonR -> Bills AND link to this policy
+      const readyFile = await compressImageFile(file);
       const fd = new FormData();
-      fd.append("files", file);
+      fd.append("files", readyFile);
       fd.append("category", "wagonr");
       fd.append("roomTag", "bills");
       fd.append("title", `${linkingIns.label} (${linkingIns.provider}) Policy`);

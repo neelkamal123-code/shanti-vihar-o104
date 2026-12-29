@@ -2,12 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { getStore } from "@netlify/blobs";
 import { INITIAL_HOME_DB } from "./seed";
+import localSnapshot from "./local-snapshot.json";
 import type { HomeDb, UserRole } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const BLOB_STORE_NAME = "shanti-vihar-o104-data";
-const BLOB_DB_KEY = "home-db-v4";
+const BLOB_DB_KEY = "home-db-v5";
+
+const DEFAULT_SNAPSHOT = localSnapshot as unknown as Partial<HomeDb>;
 
 export function isNetlifyRuntime(): boolean {
   return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
@@ -108,9 +111,9 @@ export async function readDb(): Promise<HomeDb> {
         2500,
       )) as Partial<HomeDb> | null;
       if (data) return hydrateDb(data);
-      return hydrateDb(INITIAL_HOME_DB);
+      return hydrateDb(DEFAULT_SNAPSHOT);
     } catch {
-      return hydrateDb(INITIAL_HOME_DB);
+      return hydrateDb(DEFAULT_SNAPSHOT);
     }
   }
 

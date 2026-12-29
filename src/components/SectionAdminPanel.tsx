@@ -27,6 +27,7 @@ import type {
   SectionSummaryUpdates,
   UserRole,
 } from "@/lib/types";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface SectionAdminPanelProps {
   section: SectionKey;
@@ -111,7 +112,8 @@ export function SectionAdminPanel({
       const fd = new FormData();
       fd.append("section", section);
       for (const f of files) {
-        fd.append("files", f);
+        const compressed = await compressImageFile(f, 1400, 0.8);
+        fd.append("files", compressed);
       }
       if (rawText.trim()) fd.append("rawText", rawText.trim());
 
@@ -161,8 +163,9 @@ export function SectionAdminPanel({
     try {
       const finalAttachments: SectionAttachment[] = [...attachments];
       for (const f of files) {
+        const compressed = await compressImageFile(f);
         const fd = new FormData();
-        fd.append("file", f);
+        fd.append("file", compressed);
         const upRes = await fetch("/api/upload", { method: "POST", body: fd });
         const upData = (await upRes.json()) as { url?: string };
         if (upRes.ok && upData.url) {
