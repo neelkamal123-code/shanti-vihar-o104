@@ -22,6 +22,7 @@ import {
   ArrowUpNarrowWide,
   CheckSquare,
   Square,
+  Share2,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, O104RoomTag, UserRole } from "@/lib/types";
 
@@ -131,6 +132,8 @@ export function MediaGalleryTab({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
 
   // Destination prompt when dropping/selecting files while on "All Media" or "O-104 Media -> All"
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -210,13 +213,16 @@ export function MediaGalleryTab({
         : a.date.localeCompare(b.date),
     );
 
-  const deletableVisibleIds = visibleItems
+  const allVisibleIds = visibleItems.map((i) => i.id);
+
+  const allVisibleSelected =
+    allVisibleIds.length > 0 &&
+    allVisibleIds.every((id) => selectedIds.includes(id));
+
+  const selectedItems = visibleItems.filter((i) => selectedIds.includes(i.id));
+  const selectedDeletableStandaloneIds = selectedItems
     .map((i) => i.standaloneId)
     .filter((id): id is string => Boolean(id));
-
-  const allDeletableSelected =
-    deletableVisibleIds.length > 0 &&
-    deletableVisibleIds.every((id) => selectedIds.includes(id));
 
   function toggleSelectId(id: string) {
     setSelectedIds((prev) =>
@@ -225,25 +231,90 @@ export function MediaGalleryTab({
   }
 
   function handleSelectAllToggle() {
-    if (allDeletableSelected) {
+    if (allVisibleSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(deletableVisibleIds);
+      setSelectedIds(allVisibleIds);
+    }
+  }
+
+  async function shareMediaList(
+    itemsToShare: { url: string; title: string; mimeType: string }[],
+  ) {
+    if (itemsToShare.length === 0 || !isAdmin) return;
+    setSharing(true);
+    setShareFeedback("");
+    try {
+      const origin = window.location.origin;
+      const fullUrls = itemsToShare.map((it) =>
+        it.url.startsWith("http") ? it.url : `${origin}${it.url}`,
+      );
+
+      if (navigator.share) {
+        try {
+          const files: File[] = [];
+          for (let i = 0; i < itemsToShare.length; i++) {
+            const res = await fetch(fullUrls[i]);
+            const blob = await res.blob();
+            const rawName =
+              itemsToShare[i].url.split("/").pop()?.split("?")[0] ||
+              `file-${i + 1}.jpg`;
+            files.push(
+              new File([blob], rawName, {
+                type: blob.type || itemsToShare[i].mimeType || "image/jpeg",
+              }),
+            );
+          }
+          if (navigator.canShare && navigator.canShare({ files })) {
+            await navigator.share({
+              title:
+                itemsToShare.length === 1
+                  ? itemsToShare[0].title
+                  : `Shanti Vihar O-104 (${itemsToShare.length} files)`,
+              files,
+            });
+            return;
+          }
+        } catch {
+          // Fall through to URL/text share
+        }
+
+        await navigator.share({
+          title:
+            itemsToShare.length === 1
+              ? itemsToShare[0].title
+              : `Shanti Vihar O-104 (${itemsToShare.length} files)`,
+          text: fullUrls.join("\n"),
+          url: itemsToShare.length === 1 ? fullUrls[0] : undefined,
+        });
+      } else {
+        await navigator.clipboard.writeText(fullUrls.join("\n"));
+        setShareFeedback(
+          itemsToShare.length === 1
+            ? "Image link copied!"
+            : `${itemsToShare.length} links copied!`,
+        );
+        setTimeout(() => setShareFeedback(""), 2200);
+      }
+    } catch {
+      // User cancelled share sheet
+    } finally {
+      setSharing(false);
     }
   }
 
   async function handleBulkDelete() {
-    if (selectedIds.length === 0) return;
+    if (selectedDeletableStandaloneIds.length === 0) return;
     if (
       !confirm(
-        `Delete ${selectedIds.length} selected file${selectedIds.length > 1 ? "s" : ""}?`,
+        `Delete ${selectedDeletableStandaloneIds.length} selected file${selectedDeletableStandaloneIds.length > 1 ? "s" : ""}?`,
       )
     )
       return;
     setBulkDeleting(true);
     try {
       const res = await fetch(
-        `/api/media?ids=${encodeURIComponent(selectedIds.join(","))}`,
+        `/api/media?ids=${encodeURIComponent(selectedDeletableStandaloneIds.join(","))}`,
         { method: "DELETE" },
       );
       const data = (await res.json()) as { db?: HomeDb };
@@ -461,7 +532,7 @@ export function MediaGalleryTab({
             )}
           </button>
 
-          {isAdmin && deletableVisibleIds.length > 0 && (
+          {isAdmin && allVisibleIds.length > 0 && (
             <>
               <button
                 onClick={() => {
@@ -484,11 +555,24 @@ export function MediaGalleryTab({
                     onClick={handleSelectAllToggle}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-800 cursor-pointer"
                   >
-                    {allDeletableSelected ? "Deselect All" : "Select All"} (
-                    {deletableVisibleIds.length})
+                    {allVisibleSelected ? "Deselect All" : "Select All"} (
+                    {allVisibleIds.length})
                   </button>
 
-                  {selectedIds.length > 0 && (
+                  {selectedItems.length > 0 && (
+                    <button
+                      onClick={() => void shareMediaList(selectedItems)}
+                      disabled={sharing}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      {sharing
+                        ? "Sharing..."
+                        : `Share (${selectedItems.length})`}
+                    </button>
+                  )}
+
+                  {selectedDeletableStandaloneIds.length > 0 && (
                     <button
                       onClick={handleBulkDelete}
                       disabled={bulkDeleting}
@@ -497,7 +581,7 @@ export function MediaGalleryTab({
                       <Trash2 className="h-3.5 w-3.5" />
                       {bulkDeleting
                         ? "Deleting..."
-                        : `Delete (${selectedIds.length})`}
+                        : `Delete (${selectedDeletableStandaloneIds.length})`}
                     </button>
                   )}
                 </>
@@ -505,6 +589,11 @@ export function MediaGalleryTab({
             </>
           )}
         </div>
+        {shareFeedback && (
+          <div className="text-xs font-semibold text-emerald-700">
+            {shareFeedback}
+          </div>
+        )}
       </div>
 
       {/* O-104 / O-102 / WagonR Sub-Filters */}
@@ -606,16 +695,14 @@ export function MediaGalleryTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleItems.map((item) => {
             const isPdf = item.mimeType === "application/pdf";
-            const isSelectable = isAdmin && Boolean(item.standaloneId);
-            const isSelected = Boolean(
-              item.standaloneId && selectedIds.includes(item.standaloneId),
-            );
+            const isSelectable = isAdmin;
+            const isSelected = selectedIds.includes(item.id);
             return (
               <div
                 key={item.id}
                 onClick={() => {
-                  if (selectMode && isSelectable && item.standaloneId) {
-                    toggleSelectId(item.standaloneId);
+                  if (selectMode && isSelectable) {
+                    toggleSelectId(item.id);
                   }
                 }}
                 className={`group relative rounded-2xl border bg-white overflow-hidden shadow-sm transition ${
@@ -624,12 +711,12 @@ export function MediaGalleryTab({
                     : "border-slate-200 hover:border-emerald-400"
                 } ${selectMode && isSelectable ? "cursor-pointer" : ""}`}
               >
-                {selectMode && isSelectable && item.standaloneId && (
+                {selectMode && isSelectable && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      toggleSelectId(item.standaloneId!);
+                      toggleSelectId(item.id);
                     }}
                     className="absolute top-2.5 left-2.5 z-10 p-1 rounded-lg bg-white/95 shadow border border-slate-200 text-indigo-600 cursor-pointer"
                   >
@@ -690,13 +777,30 @@ export function MediaGalleryTab({
                       {item.title}
                     </p>
                   </div>
-                  {isAdmin && item.standaloneId && (
-                    <button
-                      onClick={() => handleDeleteStandalone(item.standaloneId!)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                  {isAdmin && (
+                    <div
+                      className="flex items-center gap-1 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <button
+                        onClick={() => void shareMediaList([item])}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 cursor-pointer"
+                        title="Share file (Admin only)"
+                      >
+                        <Share2 className="h-4 w-4" />
+                      </button>
+                      {item.standaloneId && (
+                        <button
+                          onClick={() =>
+                            handleDeleteStandalone(item.standaloneId!)
+                          }
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Delete file (Admin only)"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
