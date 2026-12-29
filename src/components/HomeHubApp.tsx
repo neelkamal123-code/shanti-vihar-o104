@@ -24,6 +24,11 @@ import {
   Check,
   Globe,
   Key,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Share2,
+  Download,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
@@ -58,6 +63,47 @@ export function HomeHubApp() {
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [shareMsg, setShareMsg] = useState("");
+
+  function openLightbox(url: string) {
+    setZoom(1);
+    setShareMsg("");
+    setLightboxUrl(url);
+  }
+
+  async function handleShareImage() {
+    if (!lightboxUrl || role !== "admin") return;
+    const fullUrl = lightboxUrl.startsWith("http")
+      ? lightboxUrl
+      : `${window.location.origin}${lightboxUrl}`;
+    try {
+      if (navigator.share) {
+        try {
+          const res = await fetch(fullUrl);
+          const blob = await res.blob();
+          const filename =
+            lightboxUrl.split("/").pop()?.split("?")[0] || "image.jpg";
+          const file = new File([blob], filename, {
+            type: blob.type || "image/jpeg",
+          });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: "Shanti Vihar O-104 Photo", files: [file] });
+            return;
+          }
+        } catch {
+          // Fallback to URL share
+        }
+        await navigator.share({ title: "Shanti Vihar O-104 Photo", url: fullUrl });
+      } else {
+        await navigator.clipboard.writeText(fullUrl);
+        setShareMsg("Link copied!");
+        setTimeout(() => setShareMsg(""), 2000);
+      }
+    } catch {
+      // User cancelled share sheet
+    }
+  }
 
   const [showAdminSwitch, setShowAdminSwitch] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
@@ -498,7 +544,7 @@ export function HomeHubApp() {
               db={db}
               role={role}
               onDbChange={setDb}
-              onOpenLightbox={setLightboxUrl}
+              onOpenLightbox={openLightbox}
               onOpenO104Images={() => {
                 setMediaInitialCat("o104");
                 setActiveTab("media");
@@ -511,7 +557,7 @@ export function HomeHubApp() {
               db={db}
               role={role}
               onDbChange={setDb}
-              onOpenLightbox={setLightboxUrl}
+              onOpenLightbox={openLightbox}
               onOpenO102Images={() => {
                 setMediaInitialCat("o102");
                 setActiveTab("media");
@@ -524,7 +570,7 @@ export function HomeHubApp() {
               db={db}
               role={role}
               onDbChange={setDb}
-              onOpenLightbox={setLightboxUrl}
+              onOpenLightbox={openLightbox}
             />
           )}
 
@@ -557,7 +603,7 @@ export function HomeHubApp() {
                 db={db}
                 role={role}
                 onDbChange={setDb}
-                onOpenLightbox={setLightboxUrl}
+                onOpenLightbox={openLightbox}
               />
             </div>
           )}
@@ -567,7 +613,7 @@ export function HomeHubApp() {
               db={db}
               role={role}
               onDbChange={setDb}
-              onOpenLightbox={setLightboxUrl}
+              onOpenLightbox={openLightbox}
             />
           )}
 
@@ -577,7 +623,7 @@ export function HomeHubApp() {
               role={role}
               initialCategory={mediaInitialCat}
               onDbChange={setDb}
-              onOpenLightbox={setLightboxUrl}
+              onOpenLightbox={openLightbox}
             />
           )}
 
@@ -664,25 +710,114 @@ export function HomeHubApp() {
         </div>
       )}
 
-      {/* Full-Screen Image Lightbox */}
+      {/* Full-Screen Interactive Zoom Lightbox */}
       {lightboxUrl && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4"
+          className="fixed inset-0 z-50 flex flex-col bg-slate-950/92 backdrop-blur-sm"
           onClick={() => setLightboxUrl(null)}
         >
-          <button
-            onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 p-2 rounded-xl bg-white/15 text-white hover:bg-white/25 cursor-pointer"
-          >
-            <X className="h-6 w-6" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lightboxUrl}
-            alt="Full size proof"
-            className="max-h-[90vh] max-w-[92vw] rounded-xl border border-white/20 object-contain shadow-2xl"
+          {/* Top Controls Bar */}
+          <div
+            className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-slate-950/80 border-b border-white/10"
             onClick={(e) => e.stopPropagation()}
-          />
+          >
+            {/* Zoom Controls (Family & Admin) */}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                title="Zoom Out"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </button>
+              <span className="text-xs font-mono text-white/90 min-w-[46px] text-center">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setZoom(1)}
+                className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                title="Reset Zoom"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Right Controls: Open + Admin-Only Share/Download + Close */}
+            <div className="flex items-center gap-1.5">
+              {shareMsg && (
+                <span className="text-[11px] text-emerald-300 font-semibold px-2">
+                  {shareMsg}
+                </span>
+              )}
+              <a
+                href={lightboxUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-xs font-medium"
+                title="Open in new tab"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Open</span>
+              </a>
+
+              {isAdmin && (
+                <>
+                  <button
+                    onClick={handleShareImage}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+                    title="Share image (Admin only)"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Share</span>
+                  </button>
+                  <a
+                    href={lightboxUrl}
+                    download
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-xs font-medium"
+                    title="Download image (Admin only)"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </a>
+                </>
+              )}
+
+              <button
+                onClick={() => setLightboxUrl(null)}
+                className="p-2 rounded-xl bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+                title="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable / Zoomable Canvas */}
+          <div
+            className="flex-1 overflow-auto flex items-center justify-center p-4"
+            onClick={() => setLightboxUrl(null)}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxUrl}
+              alt="Full size preview"
+              style={{
+                transform: `scale(${zoom})`,
+                transformOrigin: "center center",
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoom((z) => (z === 1 ? 2 : 1));
+              }}
+              className="max-h-[82vh] max-w-[92vw] rounded-xl border border-white/15 object-contain shadow-2xl transition-transform duration-150 cursor-zoom-in"
+            />
+          </div>
         </div>
       )}
     </div>
