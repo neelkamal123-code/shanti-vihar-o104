@@ -117,6 +117,8 @@ export function WagonRTab({
     null,
   );
   const [uploadingBannerDoc, setUploadingBannerDoc] = useState(false);
+  const [bannerDocError, setBannerDocError] = useState("");
+  const [docPickerSearch, setDocPickerSearch] = useState("");
   const [linkingIns, setLinkingIns] = useState<WagonRInsurance | null>(null);
   const [uploadingInsDoc, setUploadingInsDoc] = useState(false);
 
@@ -243,30 +245,38 @@ export function WagonRTab({
     docType: BannerDocType,
     doc: { url: string; name: string; mimeType: string } | null,
   ) {
-    if (docType === "rc") {
-      await saveCarPatch({
-        rcDocUrl: doc?.url || "",
-        rcDocName: doc?.name || "",
-        rcDocMimeType: doc?.mimeType || "",
-      });
-    } else if (docType === "license") {
-      await saveCarPatch({
-        licenseDocUrl: doc?.url || "",
-        licenseDocName: doc?.name || "",
-        licenseDocMimeType: doc?.mimeType || "",
-      });
-    } else {
-      await saveCarPatch({
-        prePurchaseHistoryPdfUrl: doc?.url || "",
-        prePurchaseHistoryPdfName: doc?.name || "",
-      });
+    setBannerDocError("");
+    try {
+      if (docType === "rc") {
+        await saveCarPatch({
+          rcDocUrl: doc?.url || "",
+          rcDocName: doc?.name || "",
+          rcDocMimeType: doc?.mimeType || "",
+        });
+      } else if (docType === "license") {
+        await saveCarPatch({
+          licenseDocUrl: doc?.url || "",
+          licenseDocName: doc?.name || "",
+          licenseDocMimeType: doc?.mimeType || "",
+        });
+      } else {
+        await saveCarPatch({
+          prePurchaseHistoryPdfUrl: doc?.url || "",
+          prePurchaseHistoryPdfName: doc?.name || "",
+        });
+      }
+      setActiveDocModal(null);
+    } catch (err) {
+      setBannerDocError(
+        err instanceof Error ? err.message : "Failed to save document link.",
+      );
     }
-    setActiveDocModal(null);
   }
 
   async function handleUploadBannerDoc(docType: BannerDocType, file: File | null) {
     if (!file) return;
     setUploadingBannerDoc(true);
+    setBannerDocError("");
     try {
       const ready = await compressImageFile(file);
       const fd = new FormData();
@@ -281,22 +291,33 @@ export function WagonRTab({
             ? "Driving License"
             : "WagonR Complete Service History (Before Purchase)",
       );
-      const upRes = await fetch("/api/media", { method: "POST", body: fd });
+      const upRes = await fetch("/api/media", {
+        method: "POST",
+        credentials: "same-origin",
+        body: fd,
+      });
       const upData = (await upRes.json()) as {
         items?: Array<{ url: string; title: string; mimeType?: string }>;
+        error?: string;
       };
       const uploaded = upData.items?.[0];
-      if (upRes.ok && uploaded) {
-        await saveBannerDoc(docType, {
-          url: uploaded.url,
-          name: file.name,
-          mimeType:
-            uploaded.mimeType ||
-            (file.name.toLowerCase().endsWith(".pdf")
-              ? "application/pdf"
-              : "image/jpeg"),
-        });
+      if (!upRes.ok || !uploaded) {
+        setBannerDocError(upData.error || "Upload failed.");
+        return;
       }
+      await saveBannerDoc(docType, {
+        url: uploaded.url,
+        name: file.name,
+        mimeType:
+          uploaded.mimeType ||
+          (file.name.toLowerCase().endsWith(".pdf")
+            ? "application/pdf"
+            : "image/jpeg"),
+      });
+    } catch (err) {
+      setBannerDocError(
+        err instanceof Error ? err.message : "Upload failed.",
+      );
     } finally {
       setUploadingBannerDoc(false);
     }
@@ -680,9 +701,13 @@ export function WagonRTab({
               {isAdmin && (
                 <button
                   type="button"
-                  onClick={() => setActiveDocModal("rc")}
+                  onClick={() => {
+                    setBannerDocError("");
+                    setDocPickerSearch("");
+                    setActiveDocModal("rc");
+                  }}
                   className="px-2 py-2 border-l border-emerald-200 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
-                  title="Change or remove RC"
+                  title="Change or link RC from Media"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -692,11 +717,15 @@ export function WagonRTab({
             isAdmin && (
               <button
                 type="button"
-                onClick={() => setActiveDocModal("rc")}
+                onClick={() => {
+                  setBannerDocError("");
+                  setDocPickerSearch("");
+                  setActiveDocModal("rc");
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-2 text-xs font-semibold text-emerald-800 transition cursor-pointer"
               >
-                <Upload className="h-3.5 w-3.5" />
-                Upload RC
+                <Link2 className="h-3.5 w-3.5" />
+                Link / Upload RC
               </button>
             )
           )}
@@ -719,9 +748,13 @@ export function WagonRTab({
               {isAdmin && (
                 <button
                   type="button"
-                  onClick={() => setActiveDocModal("license")}
+                  onClick={() => {
+                    setBannerDocError("");
+                    setDocPickerSearch("");
+                    setActiveDocModal("license");
+                  }}
                   className="px-2 py-2 border-l border-amber-200 text-amber-700 hover:bg-amber-100 cursor-pointer"
-                  title="Change or remove License"
+                  title="Change or link License from Media"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -731,11 +764,15 @@ export function WagonRTab({
             isAdmin && (
               <button
                 type="button"
-                onClick={() => setActiveDocModal("license")}
+                onClick={() => {
+                  setBannerDocError("");
+                  setDocPickerSearch("");
+                  setActiveDocModal("license");
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-2 text-xs font-semibold text-amber-800 transition cursor-pointer"
               >
-                <Upload className="h-3.5 w-3.5" />
-                Upload License
+                <Link2 className="h-3.5 w-3.5" />
+                Link / Upload License
               </button>
             )
           )}
@@ -2507,6 +2544,13 @@ export function WagonRTab({
               </button>
             </div>
 
+            {bannerDocError && (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{bannerDocError}</span>
+              </div>
+            )}
+
             <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 p-4 cursor-pointer transition text-center">
               {uploadingBannerDoc ? (
                 <Loader2 className="h-6 w-6 text-emerald-600 animate-spin mb-1" />
@@ -2536,40 +2580,90 @@ export function WagonRTab({
             </label>
 
             <div className="space-y-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <FolderSearch className="h-3.5 w-3.5 text-indigo-600" />
-                Or Pick Existing File from Media &amp; Proofs
-              </span>
-              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <FolderSearch className="h-3.5 w-3.5 text-indigo-600" />
+                  Or Link Existing File from Media &amp; Proofs
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveDocModal(null);
+                    onOpenWagonRMedia();
+                  }}
+                  className="text-[11px] font-semibold text-sky-700 hover:underline cursor-pointer"
+                >
+                  Open Media →
+                </button>
+              </div>
+              <input
+                value={docPickerSearch}
+                onChange={(e) => setDocPickerSearch(e.target.value)}
+                placeholder="Filter uploaded files (e.g. rc, license, pdf)..."
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+              />
+              <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
                 {[...db.mediaItems]
-                  .sort((a, b) =>
-                    a.category === "wagonr" && b.category !== "wagonr"
-                      ? -1
-                      : b.category === "wagonr" && a.category !== "wagonr"
-                        ? 1
-                        : 0,
-                  )
-                  .map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() =>
-                        void saveBannerDoc(activeDocModal, {
-                          url: m.url,
-                          name: m.title,
-                          mimeType: m.mimeType || "image/jpeg",
-                        })
-                      }
-                      className="w-full text-left px-3 py-2 hover:bg-indigo-50/60 flex items-center justify-between gap-2 text-xs cursor-pointer"
-                    >
-                      <span className="truncate font-medium text-slate-800">
-                        {m.title}
-                      </span>
-                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
-                        {m.category}
-                      </span>
-                    </button>
-                  ))}
+                  .filter((m) => {
+                    const q = docPickerSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      m.title.toLowerCase().includes(q) ||
+                      m.url.toLowerCase().includes(q) ||
+                      m.category.toLowerCase().includes(q)
+                    );
+                  })
+                  .sort((a, b) => {
+                    const kw =
+                      activeDocModal === "rc"
+                        ? "rc"
+                        : activeDocModal === "license"
+                          ? "license"
+                          : "history";
+                    const aMatch = (a.title + a.url).toLowerCase().includes(kw);
+                    const bMatch = (b.title + b.url).toLowerCase().includes(kw);
+                    if (aMatch !== bMatch) return aMatch ? -1 : 1;
+                    if (a.category === "wagonr" && b.category !== "wagonr")
+                      return -1;
+                    if (b.category === "wagonr" && a.category !== "wagonr")
+                      return 1;
+                    return 0;
+                  })
+                  .map((m) => {
+                    const isPdfFile =
+                      m.mimeType === "application/pdf" ||
+                      m.url.toLowerCase().endsWith(".pdf");
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() =>
+                          void saveBannerDoc(activeDocModal, {
+                            url: m.url,
+                            name: m.title,
+                            mimeType:
+                              m.mimeType ||
+                              (isPdfFile ? "application/pdf" : "image/jpeg"),
+                          })
+                        }
+                        className="w-full text-left px-3 py-2 hover:bg-indigo-50/60 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {isPdfFile ? (
+                            <FileText className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                          ) : (
+                            <ImageIcon className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                          )}
+                          <span className="truncate font-medium text-slate-800">
+                            {m.title}
+                          </span>
+                        </span>
+                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                          {m.category}
+                        </span>
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 

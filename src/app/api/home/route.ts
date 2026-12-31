@@ -84,10 +84,9 @@ export async function PATCH(req: Request) {
 
     await writeDb(db);
     return NextResponse.json(await readDb());
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update home data." },
-      { status: 400 },
-    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update home data.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

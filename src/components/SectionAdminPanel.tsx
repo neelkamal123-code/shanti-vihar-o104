@@ -206,6 +206,7 @@ export function SectionAdminPanel({
       const res = await fetch("/api/section-entries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           section,
           title: title.trim(),
@@ -217,7 +218,14 @@ export function SectionAdminPanel({
           summaryUpdates: applyToSummary ? summaryUpdates : null,
         }),
       });
-      const data = (await res.json()) as { db?: HomeDb; error?: string };
+      const rawText = await res.text();
+      let data: { db?: HomeDb; error?: string } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        setError(`Failed to save (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok || !data.db) {
         setError(data.error || "Failed to save.");
         return;

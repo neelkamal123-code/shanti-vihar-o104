@@ -80,8 +80,10 @@ export async function POST(req: Request) {
       { items: createdItems, db: await readDb() },
       { status: 201 },
     );
-  } catch {
-    return NextResponse.json({ error: "Media upload failed." }, { status: 500 });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Media upload failed.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 

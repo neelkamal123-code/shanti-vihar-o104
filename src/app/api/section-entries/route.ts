@@ -211,11 +211,10 @@ export async function POST(req: Request) {
 
     await writeDb(db);
     return NextResponse.json({ entry, db: await readDb() }, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to save section entry." },
-      { status: 400 },
-    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to save section entry.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -260,11 +259,10 @@ export async function PATCH(req: Request) {
     };
     await writeDb(db);
     return NextResponse.json({ entry: db.sectionEntries[idx], db: await readDb() });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update section entry." },
-      { status: 400 },
-    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update section entry.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 

@@ -51,10 +51,9 @@ export async function PATCH(req: Request) {
 
     await writeDb(db);
     return NextResponse.json({ db: await readDb() });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update insurance policy." },
-      { status: 400 },
-    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update insurance policy.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
