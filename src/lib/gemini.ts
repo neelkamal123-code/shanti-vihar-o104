@@ -6,17 +6,46 @@ import type {
   ParsedGasEventDraft,
   ParsedSectionEntryDraft,
   SectionKey,
+  WagonRInsurance,
+  WagonRInsuranceSummary,
 } from "./types";
 
-const PRIMARY_MODEL = "gemini-helium";
-const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-4-neon"];
+const PRIMARY_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_MODELS = [
+  "gemini-3.1-flash-lite",
+  "gemini-helium",
+  "gemini-4-neon",
+];
 
 function getClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "")
+    .replace(/^["']|["']$/g, "")
+    .trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured in environment variables.");
   }
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: 18000 },
+  });
+}
+
+function parseJsonSafely<T>(raw: string): T {
+  const cleaned = raw
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1)) as T;
+    }
+    throw new Error("Gemini returned invalid JSON output.");
+  }
 }
 
 async function generateWithFallback(
@@ -118,13 +147,7 @@ ${params.rawText ? `User-pasted text / SMS:\n"""\n${params.rawText}\n"""` : "No 
     responseMimeType: "application/json",
   });
 
-  const cleaned = text
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-
-  const draft = JSON.parse(cleaned) as ParsedGasEventDraft;
+  const draft = parseJsonSafely<ParsedGasEventDraft>(text);
   return { draft, modelUsed };
 }
 
@@ -260,13 +283,7 @@ ${params.rawText ? `Admin-provided text/note:\n"""\n${params.rawText}\n"""` : "N
     responseMimeType: "application/json",
   });
 
-  const cleaned = text
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-
-  const draft = JSON.parse(cleaned) as ParsedSectionEntryDraft;
+  const draft = parseJsonSafely<ParsedSectionEntryDraft>(text);
   return { draft, modelUsed };
 }
 
@@ -345,13 +362,7 @@ Rules:
     responseMimeType: "application/json",
   });
 
-  const cleaned = text
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-
-  const plan = JSON.parse(cleaned) as AdminAiCommandPlan;
+  const plan = parseJsonSafely<AdminAiCommandPlan>(text);
   return { plan, modelUsed };
 }
 
@@ -390,4 +401,74 @@ Question: ${question}`;
 
   const { text, modelUsed } = await generateWithFallback([{ text: prompt }]);
   return { answer: text, modelUsed };
+}
+
+export async function summarizeInsurancePolicyWithGemini(params: {
+  insurance: WagonRInsurance;
+  fileBase64?: string;
+  fileMimeType?: string;
+  rawText?: string;
+}): Promise<{ summary: WagonRInsuranceSummary; modelUsed: string }> {
+  const prompt = `You are an Indian motor insurance policy analyst. Analyze the attached actual car insurance policy document (PDF/image) and/or text for Maruti Suzuki WagonR (DL12CJ0818).
+
+Known policy metadata:
+- Label: ${params.insurance.label}
+- Insurer: ${params.insurance.provider}
+- Period: ${params.insurance.period}
+- Premium: ${params.insurance.premium}
+- IDV: ${params.insurance.idv}
+
+Carefully inspect the ACTUAL policy schedule, coverages, add-ons, compulsory deductible, NCB, and exclusions in the document.
+Return ONLY a valid pure JSON object (no markdown fences) matching this exact shape:
+{
+  "policyType": "Exact policy type, e.g. Comprehensive (Own Damage + Third Party) or Third-Party Liability Only or Standalone Own Damage or Zero-Dep Comprehensive",
+  "policyNumber": "Exact policy number from the document or empty string if not visible",
+  "addOns": ["List of exact add-ons actually purchased/included on this policy, e.g. PA Cover for Owner-Driver (₹15 Lakh), Zero Depreciation, Roadside Assistance — or empty array if none"],
+  "covered": [
+    "Clear concise bullet of what IS covered in this actual policy (4 to 7 bullets)"
+  ],
+  "notCovered": [
+    "Clear concise bullet of what is NOT covered / key exclusions & missing add-ons based on this actual policy (4 to 7 bullets, e.g. explicitly mention if Zero Depreciation / Engine Protect / Consumables / RSA are NOT included)"
+  ],
+  "claimNotes": "Concise 1-3 sentences covering Compulsory Deductible (e.g. ₹1,000), NCB %, claim helpline/process, and any important endorsement/caveat."
+}
+
+${params.rawText ? `Additional policy text/notes:\n"""\n${params.rawText}\n"""` : ""}`;
+
+  const parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: prompt }];
+
+  if (params.fileBase64 && params.fileMimeType) {
+    parts.push({
+      inlineData: {
+        mimeType: params.fileMimeType,
+        data: params.fileBase64,
+      },
+    });
+  }
+
+  const { text, modelUsed } = await generateWithFallback(parts, {
+    responseMimeType: "application/json",
+  });
+
+  const parsed = parseJsonSafely<Partial<WagonRInsuranceSummary>>(text);
+  const summary: WagonRInsuranceSummary = {
+    policyType: (parsed.policyType || "Motor Insurance Policy").trim(),
+    policyNumber: parsed.policyNumber?.trim() || undefined,
+    addOns: Array.isArray(parsed.addOns)
+      ? parsed.addOns.map((s) => String(s).trim()).filter(Boolean)
+      : [],
+    covered: Array.isArray(parsed.covered)
+      ? parsed.covered.map((s) => String(s).trim()).filter(Boolean)
+      : [],
+    notCovered: Array.isArray(parsed.notCovered)
+      ? parsed.notCovered.map((s) => String(s).trim()).filter(Boolean)
+      : [],
+    claimNotes: parsed.claimNotes?.trim() || undefined,
+    updatedAt: new Date().toISOString().slice(0, 10),
+  };
+
+  return { summary, modelUsed };
 }

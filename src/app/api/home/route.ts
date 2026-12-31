@@ -39,10 +39,19 @@ export async function PATCH(req: Request) {
     if (body.house102Summary) {
       db.house102Summary = { ...db.house102Summary, ...body.house102Summary };
     }
+    if (body.electricitySummary) {
+      db.electricitySummary = {
+        ...db.electricitySummary,
+        ...body.electricitySummary,
+      };
+    }
     if (body.wagonR) {
       db.wagonR = {
         ...db.wagonR,
         ...body.wagonR,
+        specs: body.wagonR.specs
+          ? { ...(db.wagonR.specs || {}), ...body.wagonR.specs }
+          : db.wagonR.specs,
         puc: body.wagonR.puc
           ? { ...db.wagonR.puc, ...body.wagonR.puc }
           : db.wagonR.puc,
@@ -54,14 +63,23 @@ export async function PATCH(req: Request) {
     if (Array.isArray(body.appliancePurchases)) {
       db.appliancePurchases = body.appliancePurchases;
     }
+    if (Array.isArray(body.geyserModels)) {
+      db.geyserModels = body.geyserModels;
+    }
     if (body.gasAccount) {
       db.gasAccount = { ...db.gasAccount, ...body.gasAccount };
     }
     if (Array.isArray(body.gasEvents)) {
       db.gasEvents = body.gasEvents;
     }
+    if (Array.isArray(body.sectionEntries)) {
+      db.sectionEntries = body.sectionEntries;
+    }
     if (body.aiSummary) {
       db.aiSummary = { ...db.aiSummary, ...body.aiSummary };
+    }
+    if (body.hiddenSections && typeof body.hiddenSections === "object") {
+      db.hiddenSections = body.hiddenSections;
     }
 
     await writeDb(db);

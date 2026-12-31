@@ -219,6 +219,55 @@ export async function POST(req: Request) {
   }
 }
 
+export async function PATCH(req: Request) {
+  const session = await requireRole("admin");
+  if (!session) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
+
+  try {
+    const body = (await req.json()) as {
+      id?: string;
+      title?: string;
+      date?: string;
+      amount?: number | null;
+      notes?: string;
+      attachments?: SectionAttachment[];
+    };
+    if (!body.id) {
+      return NextResponse.json({ error: "Missing id." }, { status: 400 });
+    }
+    const db = await readDb();
+    const idx = db.sectionEntries.findIndex((e) => e.id === body.id);
+    if (idx === -1) {
+      return NextResponse.json({ error: "Entry not found." }, { status: 404 });
+    }
+    const cur = db.sectionEntries[idx];
+    db.sectionEntries[idx] = {
+      ...cur,
+      title: body.title !== undefined ? body.title.trim() : cur.title,
+      date: body.date !== undefined ? body.date : cur.date,
+      amount:
+        body.amount === null
+          ? undefined
+          : typeof body.amount === "number"
+            ? body.amount
+            : cur.amount,
+      notes: body.notes !== undefined ? body.notes.trim() : cur.notes,
+      attachments: Array.isArray(body.attachments)
+        ? body.attachments
+        : cur.attachments,
+    };
+    await writeDb(db);
+    return NextResponse.json({ entry: db.sectionEntries[idx], db: await readDb() });
+  } catch {
+    return NextResponse.json(
+      { error: "Failed to update section entry." },
+      { status: 400 },
+    );
+  }
+}
+
 export async function DELETE(req: Request) {
   const session = await requireRole("admin");
   if (!session) {

@@ -11,6 +11,7 @@ import {
   Trash2,
   ExternalLink,
   ShieldAlert,
+  Pencil,
 } from "lucide-react";
 import type { UserRole, VaultItem } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function VaultTab({ role }: VaultTabProps) {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [label, setLabel] = useState("");
   const [category, setCategory] = useState<VaultItem["category"]>("gas");
@@ -55,11 +57,20 @@ export function VaultTab({ role }: VaultTabProps) {
     const res = await fetch("/api/vault", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ label, category, url, username, secret, notes }),
+      body: JSON.stringify({
+        id: editingId || undefined,
+        label,
+        category,
+        url,
+        username,
+        secret,
+        notes,
+      }),
     });
     if (res.ok) {
       const data = (await res.json()) as { items: VaultItem[] };
       setItems(data.items);
+      setEditingId(null);
       setLabel("");
       setUrl("");
       setUsername("");
@@ -67,6 +78,17 @@ export function VaultTab({ role }: VaultTabProps) {
       setNotes("");
       setShowForm(false);
     }
+  }
+
+  function startEdit(item: VaultItem) {
+    setEditingId(item.id);
+    setLabel(item.label);
+    setCategory(item.category);
+    setUrl(item.url || "");
+    setUsername(item.username);
+    setSecret(item.secret);
+    setNotes(item.notes || "");
+    setShowForm(true);
   }
 
   async function handleDelete(id: string) {
@@ -98,7 +120,16 @@ export function VaultTab({ role }: VaultTabProps) {
         </div>
         {isAdmin && (
           <button
-            onClick={() => setShowForm(!showForm)}
+            onClick={() => {
+              setEditingId(null);
+              setLabel("");
+              setCategory("gas");
+              setUrl("");
+              setUsername("");
+              setSecret("");
+              setNotes("");
+              setShowForm(!showForm);
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -215,12 +246,22 @@ export function VaultTab({ role }: VaultTabProps) {
                   </a>
                 )}
                 {isAdmin && (
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <>
+                    <button
+                      onClick={() => startEdit(item)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                      title="Edit credential"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Delete credential"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </>
                 )}
               </div>
             </div>

@@ -18,6 +18,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  Pencil,
 } from "lucide-react";
 import type {
   HomeDb,
@@ -28,6 +29,7 @@ import type {
   UserRole,
 } from "@/lib/types";
 import { compressImageFile } from "@/lib/image-compress";
+import { formatOrdinalDate } from "@/lib/date-format";
 
 interface SectionAdminPanelProps {
   section: SectionKey;
@@ -78,6 +80,14 @@ export function SectionAdminPanel({
     useState<SectionSummaryUpdates | null>(null);
   const [applyToSummary, setApplyToSummary] = useState(true);
 
+  // Inline edit state for existing entries
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
   function resetForm() {
     setFiles([]);
     setRawText("");
@@ -119,14 +129,26 @@ export function SectionAdminPanel({
 
       const res = await fetch("/api/ai/section-parse", {
         method: "POST",
+        credentials: "same-origin",
         body: fd,
       });
-      const data = (await res.json()) as {
+      const rawBody = await res.text();
+      let data: {
         draft?: ParsedSectionEntryDraft;
         attachments?: SectionAttachment[];
         modelUsed?: string;
         error?: string;
-      };
+      } = {};
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        setError(
+          res.ok
+            ? "Invalid response from Gemini parser."
+            : `Gemini parsing failed (HTTP ${res.status}). Please retry.`,
+        );
+        return;
+      }
       if (!res.ok || !data.draft) {
         setError(data.error || "Gemini parsing failed.");
         return;
@@ -216,6 +238,31 @@ export function SectionAdminPanel({
     const data = (await res.json()) as { db?: HomeDb };
     if (res.ok && data.db) {
       onDbChange(data.db);
+    }
+  }
+
+  async function handleSaveInlineEdit(id: string) {
+    if (!editTitle.trim()) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch("/api/section-entries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          title: editTitle.trim(),
+          date: editDate,
+          amount: editAmount !== "" ? Number(editAmount) : null,
+          notes: editNotes.trim(),
+        }),
+      });
+      const data = (await res.json()) as { db?: HomeDb };
+      if (res.ok && data.db) {
+        onDbChange(data.db);
+        setEditingEntryId(null);
+      }
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -615,9 +662,9 @@ export function SectionAdminPanel({
             >
               <div className="space-y-1 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                  <span className="inline-flex items-center gap-1 font-mono">
+                  <span className="inline-flex items-center gap-1 font-semibold">
                     <Calendar className="h-3 w-3" />
-                    {entry.date}
+                    {formatOrdinalDate(entry.date)}
                   </span>
                   {entry.parsedByAi && (
                     <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
@@ -679,15 +726,85 @@ export function SectionAdminPanel({
                   </div>
                 )}
                 {isAdmin && (
-                  <button
-                    onClick={() => handleDelete(entry.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                    title="Delete entry"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingEntryId(
+                          editingEntryId === entry.id ? null : entry.id,
+                        );
+                        setEditTitle(entry.title);
+                        setEditDate(entry.date);
+                        setEditAmount(
+                          entry.amount != null ? String(entry.amount) : "",
+                        );
+                        setEditNotes(entry.notes || "");
+                      }}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                      title="Edit entry"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(entry.id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Delete entry"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 )}
               </div>
+              {isAdmin && editingEntryId === entry.id && (
+                <div className="w-full pt-2 mt-2 border-t border-indigo-200 space-y-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      placeholder="Title"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editAmount}
+                      onChange={(e) => setEditAmount(e.target.value)}
+                      placeholder="Amount ₹"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono"
+                    />
+                    <textarea
+                      rows={2}
+                      value={editNotes}
+                      onChange={(e) => setEditNotes(e.target.value)}
+                      placeholder="Notes"
+                      className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingEntryId(null)}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEdit}
+                      onClick={() => void handleSaveInlineEdit(entry.id)}
+                      className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
+                    >
+                      {savingEdit ? "Saving..." : "Update"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

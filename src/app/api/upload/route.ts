@@ -11,11 +11,12 @@ export async function POST(req: Request) {
   try {
     const formData = await req.formData();
     const file = formData.get("file");
+    const prefix = ((formData.get("prefix") as string | null) || "upload").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 20) || "upload";
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "No file uploaded." }, { status: 400 });
     }
 
-    const saved = await saveUploadedImage(file, "gas");
+    const saved = await saveUploadedImage(file, prefix);
     return NextResponse.json({ url: saved.url, filename: saved.filename });
   } catch {
     return NextResponse.json({ error: "Upload failed." }, { status: 500 });

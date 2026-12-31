@@ -9,7 +9,6 @@ import {
   Ruler,
   Image as ImageIcon,
   KeyRound,
-  Sparkles,
   ExternalLink,
   ShieldCheck,
   Users,
@@ -44,10 +43,10 @@ import { House102Tab } from "./House102Tab";
 import { GasTab } from "./GasTab";
 import { AppliancesTab } from "./AppliancesTab";
 import { WagonRTab } from "./WagonRTab";
-import { AiStudioTab } from "./AiStudioTab";
+import { ElectricityTab } from "./ElectricityTab";
 import { MediaGalleryTab } from "./MediaGalleryTab";
 import { VaultTab } from "./VaultTab";
-import { SectionAdminPanel } from "./SectionAdminPanel";
+import { runGlobalSearch } from "@/lib/global-search";
 
 type TabId =
   | "house"
@@ -57,8 +56,7 @@ type TabId =
   | "appliances"
   | "wagonr"
   | "media"
-  | "vault"
-  | "ai";
+  | "vault";
 
 export function HomeHubApp() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -66,6 +64,9 @@ export function HomeHubApp() {
   const [db, setDb] = useState<HomeDb | null>(null);
   const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState<TabId>("house");
+  const [appliancesInitialView, setAppliancesInitialView] = useState<
+    "overview" | "details"
+  >("overview");
   const [mediaInitialCat, setMediaInitialCat] = useState<MediaCategory | "all">(
     "o104",
   );
@@ -76,6 +77,7 @@ export function HomeHubApp() {
   const [editingSection, setEditingSection] = useState<EditableSection | null>(
     null,
   );
+  const [editMode, setEditMode] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [shareMsg, setShareMsg] = useState("");
@@ -176,6 +178,20 @@ export function HomeHubApp() {
     init();
   }, []);
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setGlobalQuery("");
+        setGlobalSearchOpen(true);
+      } else if (e.key === "Escape" && globalSearchOpen) {
+        setGlobalSearchOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [globalSearchOpen]);
+
   async function handleAuthenticated(
     newRole: UserRole,
     initialDb: HomeDb | null,
@@ -229,6 +245,7 @@ export function HomeHubApp() {
     if (res.ok) {
       const data = (await res.json()) as { db?: HomeDb };
       setRole("family");
+      setEditMode(false);
       if (data.db) setDb(data.db);
     }
   }
@@ -239,6 +256,7 @@ export function HomeHubApp() {
       credentials: "same-origin",
     });
     setRole(null);
+    setEditMode(false);
     setDb(null);
     setLoadError("");
   }
@@ -310,204 +328,11 @@ export function HomeHubApp() {
     { id: "electricity", label: "Electricity Meter", icon: Zap },
     { id: "media", label: "Media & Proofs", icon: ImageIcon },
     { id: "vault", label: "Credential Vault", icon: KeyRound },
-    { id: "ai", label: "Gemini AI Studio", icon: Sparkles },
   ];
 
   const isAdmin = role === "admin";
 
-  const globalResults = (() => {
-    const q = globalQuery.trim().toLowerCase();
-    if (!q) return [];
-    const hits: {
-      id: string;
-      section: string;
-      title: string;
-      subtitle: string;
-      tab: TabId;
-      imageUrl?: string;
-    }[] = [];
-
-    // House O-104 neighbours & summary
-    for (const nb of db.houseSummary.neighbours) {
-      if (
-        nb.name.toLowerCase().includes(q) ||
-        nb.flat.toLowerCase().includes(q) ||
-        (nb.notes || "").toLowerCase().includes(q)
-      ) {
-        hits.push({
-          id: `nb-${nb.id}`,
-          section: "House O-104",
-          title: `${nb.name} (${nb.flat})`,
-          subtitle: nb.notes || "Known Neighbour",
-          tab: "house",
-        });
-      }
-    }
-    if (
-      "gym vihara fitness 280 wifi parking 864 tw113 maintenance 3100 liberty".includes(
-        q,
-      ) ||
-      db.houseSummary.viharaClubWifi.toLowerCase().includes(q) ||
-      db.houseSummary.gym.passId.toLowerCase().includes(q)
-    ) {
-      hits.push({
-        id: "house-meta",
-        section: "House O-104",
-        title: "O-104 Area, Parking, Wi-Fi & Vihara Gym",
-        subtitle: `Car ${db.houseSummary.carParking} • TW ${db.houseSummary.twoWheelerParking} • Gym ${db.houseSummary.gym.passId}`,
-        tab: "house",
-      });
-    }
-
-    // House O-102
-    if (
-      db.house102Summary.payTo.toLowerCase().includes(q) ||
-      db.house102Summary.monthlyRent.toLowerCase().includes(q) ||
-      db.house102Summary.notes.toLowerCase().includes(q) ||
-      "102 rent sonia dagar october".includes(q)
-    ) {
-      hits.push({
-        id: "house-102",
-        section: "House O-102",
-        title: `O-102 Rent (${db.house102Summary.monthlyRent}) — ${db.house102Summary.payTo}`,
-        subtitle: `${db.house102Summary.shiftedDate} • ${db.house102Summary.paymentWindow}`,
-        tab: "house102",
-      });
-    }
-
-    // Gas events
-    for (const ev of db.gasEvents) {
-      if (
-        ev.title.toLowerCase().includes(q) ||
-        ev.notes.toLowerCase().includes(q) ||
-        (ev.utrnCode || "").toLowerCase().includes(q) ||
-        (ev.invoiceNo || "").toLowerCase().includes(q) ||
-        ev.date.includes(q)
-      ) {
-        hits.push({
-          id: `gas-${ev.id}`,
-          section: "Gas (HCG)",
-          title: ev.title,
-          subtitle: `${ev.date}${ev.amount != null ? ` • ₹${ev.amount}` : ""}`,
-          tab: "gas",
-        });
-      }
-    }
-
-    // Measurements & Appliances
-    for (const m of db.measurements) {
-      if (
-        m.label.toLowerCase().includes(q) ||
-        m.dimensions.toLowerCase().includes(q) ||
-        (m.notes || "").toLowerCase().includes(q)
-      ) {
-        hits.push({
-          id: `m-${m.id}`,
-          section: "Appliances & Sizes",
-          title: m.label,
-          subtitle: m.dimensions,
-          tab: "appliances",
-        });
-      }
-    }
-    for (const ap of db.appliancePurchases) {
-      if (
-        ap.brand.toLowerCase().includes(q) ||
-        ap.model.toLowerCase().includes(q) ||
-        ap.specs.toLowerCase().includes(q) ||
-        ap.notes.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          id: `ap-${ap.id}`,
-          section: "Appliances & Sizes",
-          title: `${ap.brand} ${ap.model} (×${ap.quantity})`,
-          subtitle: `₹${ap.grandTotal.toLocaleString("en-IN")} + ₹${ap.installationTotal.toLocaleString("en-IN")} install`,
-          tab: "appliances",
-        });
-      }
-    }
-
-    // WagonR
-    if (
-      db.wagonR.regNo.toLowerCase().includes(q) ||
-      db.wagonR.chassisNo.toLowerCase().includes(q) ||
-      db.wagonR.engineNo.toLowerCase().includes(q) ||
-      "wagonr car bosch amaron apollo".includes(q)
-    ) {
-      hits.push({
-        id: "wr-main",
-        section: "Car — WagonR",
-        title: `WagonR (${db.wagonR.regNo})`,
-        subtitle: `Bosch #${db.wagonR.boschMembershipNo} • RC upto ${db.wagonR.rcValidUpto}`,
-        tab: "wagonr",
-      });
-    }
-    for (const ev of db.wagonR.timeline) {
-      if (
-        ev.title.toLowerCase().includes(q) ||
-        ev.details.toLowerCase().includes(q) ||
-        ev.displayDate.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          id: `wr-${ev.id}`,
-          section: "Car — WagonR",
-          title: ev.title,
-          subtitle: `${ev.displayDate}${ev.amount ? ` • ${ev.amount}` : ""}`,
-          tab: "wagonr",
-        });
-      }
-    }
-
-    // Media & Proofs
-    for (const m of db.mediaItems) {
-      if (
-        m.title.toLowerCase().includes(q) ||
-        (m.notes || "").toLowerCase().includes(q) ||
-        (m.roomTag || "").toLowerCase().includes(q) ||
-        m.category.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          id: `med-${m.id}`,
-          section: "Media & Proofs",
-          title: m.title,
-          subtitle: `${m.date} • ${m.category.toUpperCase()}`,
-          tab: "media",
-          imageUrl: m.mimeType === "application/pdf" ? undefined : m.url,
-        });
-      }
-    }
-
-    // Section entries
-    for (const se of db.sectionEntries) {
-      if (
-        se.title.toLowerCase().includes(q) ||
-        se.notes.toLowerCase().includes(q) ||
-        se.date.includes(q)
-      ) {
-        const targetTab: TabId =
-          se.section === "house104"
-            ? "house"
-            : se.section === "house102"
-              ? "house102"
-              : se.section === "gas"
-                ? "gas"
-                : se.section === "appliances"
-                  ? "appliances"
-                  : se.section === "wagonr"
-                    ? "wagonr"
-                    : "electricity";
-        hits.push({
-          id: `se-${se.id}`,
-          section: se.section.toUpperCase(),
-          title: se.title,
-          subtitle: se.date,
-          tab: targetTab,
-        });
-      }
-    }
-
-    return hits.slice(0, 12);
-  })();
+  const globalResults = runGlobalSearch(db, globalQuery);
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
@@ -685,25 +510,39 @@ export function HomeHubApp() {
               <span className="hidden md:inline">Search app...</span>
             </button>
 
-            {isAdmin &&
-              (activeTab === "house" ||
-                activeTab === "house102" ||
-                activeTab === "gas" ||
-                activeTab === "appliances" ||
-                activeTab === "wagonr") && (
+            {isAdmin && (
+              <>
                 <button
-                  onClick={() =>
-                    setEditingSection(
-                      activeTab === "house" ? "house104" : activeTab,
-                    )
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[11px] sm:text-xs font-semibold text-indigo-800 cursor-pointer whitespace-nowrap"
-                  title="Edit any details in this tab (Admin only)"
+                  onClick={() => setEditMode((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap transition ${
+                    editMode
+                      ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                      : "border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800"
+                  }`}
+                  title="Toggle inline edit & delete controls across this page"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Edit Tab</span>
+                  <span>{editMode ? "Done Editing" : "Edit Page"}</span>
                 </button>
-              )}
+                {(activeTab === "house" ||
+                  activeTab === "house102" ||
+                  activeTab === "gas" ||
+                  activeTab === "appliances" ||
+                  activeTab === "wagonr") && (
+                  <button
+                    onClick={() =>
+                      setEditingSection(
+                        activeTab === "house" ? "house104" : activeTab,
+                      )
+                    }
+                    className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600 cursor-pointer whitespace-nowrap"
+                    title="Open bulk / JSON modal editor"
+                  >
+                    JSON
+                  </button>
+                )}
+              </>
+            )}
 
             {/* Role Indicator */}
             <div
@@ -765,6 +604,7 @@ export function HomeHubApp() {
             <HouseSummaryTab
               db={db}
               role={role}
+              editMode={isAdmin && editMode}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
               onOpenO104Images={() => {
@@ -778,6 +618,7 @@ export function HomeHubApp() {
             <House102Tab
               db={db}
               role={role}
+              editMode={isAdmin && editMode}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
               onOpenO102Images={() => {
@@ -791,6 +632,7 @@ export function HomeHubApp() {
             <GasTab
               db={db}
               role={role}
+              editMode={isAdmin && editMode}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
               onOpenGasMedia={() => {
@@ -801,55 +643,25 @@ export function HomeHubApp() {
           )}
 
           {activeTab === "electricity" && (
-            <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm text-center space-y-3">
-                <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
-                  <Zap className="h-6 w-6 text-amber-600" />
-                </div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  Electricity Meter Tab
-                </h2>
-                <p className="text-sm text-slate-600 max-w-lg mx-auto">
-                  Society &amp; electricity bills portal:{" "}
-                  <a
-                    href={db.houseSummary.billsSiteUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-emerald-700 font-semibold underline"
-                  >
-                    libertyonline.com
-                  </a>
-                  . Upload electricity bills, PDFs, or meter photos below and
-                  parse them with Gemini AI anytime!
-                </p>
-                <div className="pt-1">
-                  <button
-                    onClick={() => {
-                      setMediaInitialCat("electricity");
-                      setActiveTab("media");
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition cursor-pointer shadow-sm"
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    Electricity Media →
-                  </button>
-                </div>
-              </div>
-              <SectionAdminPanel
-                section="electricity"
-                sectionLabel="Electricity Meter (Bills, Readings & PDFs)"
-                db={db}
-                role={role}
-                onDbChange={setDb}
-                onOpenLightbox={openLightbox}
-              />
-            </div>
+            <ElectricityTab
+              db={db}
+              role={role}
+              editMode={isAdmin && editMode}
+              onDbChange={setDb}
+              onOpenLightbox={openLightbox}
+              onOpenElectricityMedia={() => {
+                setMediaInitialCat("electricity");
+                setActiveTab("media");
+              }}
+            />
           )}
 
           {activeTab === "appliances" && (
             <AppliancesTab
               db={db}
               role={role}
+              editMode={isAdmin && editMode}
+              initialView={appliancesInitialView}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
               onOpenAppliancesMedia={() => {
@@ -863,6 +675,7 @@ export function HomeHubApp() {
             <WagonRTab
               db={db}
               role={role}
+              editMode={isAdmin && editMode}
               onDbChange={setDb}
               onOpenLightbox={openLightbox}
               onOpenWagonRMedia={() => {
@@ -883,10 +696,6 @@ export function HomeHubApp() {
           )}
 
           {activeTab === "vault" && <VaultTab role={role} />}
-
-          {activeTab === "ai" && (
-            <AiStudioTab db={db} role={role} onDbChange={setDb} />
-          )}
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
@@ -894,9 +703,9 @@ export function HomeHubApp() {
           {[
             { id: "house" as TabId, label: "O-104", icon: Building },
             { id: "house102" as TabId, label: "O-102", icon: Key },
-            { id: "gas" as TabId, label: "Gas", icon: Flame },
+            { id: "appliances" as TabId, label: "Appliances", icon: Ruler },
+            { id: "wagonr" as TabId, label: "WagonR", icon: Car },
             { id: "media" as TabId, label: "Media", icon: ImageIcon },
-            { id: "ai" as TabId, label: "AI", icon: Sparkles },
           ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -960,9 +769,11 @@ export function HomeHubApp() {
             <div className="max-h-80 overflow-y-auto p-2">
               {!globalQuery.trim() ? (
                 <div className="p-6 text-center text-xs text-slate-400">
-                  Try searching: &ldquo;Daikin&rdquo;, &ldquo;DL12CJ0818&rdquo;,
-                  &ldquo;Sonia&rdquo;, &ldquo;UTRN&rdquo;, &ldquo;Gym&rdquo;,
-                  &ldquo;Bosch&rdquo;, or a neighbour&rsquo;s name
+                  Search anything across the app: &ldquo;13th July&rdquo;,
+                  &ldquo;66 bhp&rdquo;, &ldquo;Vasant Vihar&rdquo;,
+                  &ldquo;IPX4&rdquo;, &ldquo;Gym morning&rdquo;,
+                  &ldquo;Daikin&rdquo;, &ldquo;UTRN&rdquo;, or any neighbour,
+                  bill, or date
                 </div>
               ) : globalResults.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">
@@ -974,6 +785,9 @@ export function HomeHubApp() {
                     <button
                       key={hit.id}
                       onClick={() => {
+                        if (hit.appliancesView) {
+                          setAppliancesInitialView(hit.appliancesView);
+                        }
                         setActiveTab(hit.tab);
                         setGlobalSearchOpen(false);
                         if (hit.imageUrl) openLightbox(hit.imageUrl);

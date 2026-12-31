@@ -178,6 +178,8 @@ export interface GymDetailsInfo {
   validFrom: string;
   validTo: string;
   issuedDate: string;
+  morningTimings?: string;
+  eveningTimings?: string;
   offerHeading: string;
   offerNote: string;
   fees: GymFeeRow[];
@@ -241,6 +243,16 @@ export interface AppliancePurchase {
   images: string[];
 }
 
+export interface WagonRInsuranceSummary {
+  policyType: string;
+  policyNumber?: string;
+  addOns: string[];
+  covered: string[];
+  notCovered: string[];
+  claimNotes?: string;
+  updatedAt?: string;
+}
+
 export interface WagonRInsurance {
   id: string;
   label: string;
@@ -252,6 +264,7 @@ export interface WagonRInsurance {
   documentUrl?: string;
   documentName?: string;
   documentMimeType?: string;
+  summary?: WagonRInsuranceSummary;
 }
 
 export interface WagonRPucInfo {
@@ -288,17 +301,88 @@ export interface WagonRTimelineEvent {
   linkLabel?: string;
 }
 
+export interface GeyserPrice {
+  retailer: string;
+  mrp: number;
+  price: number;
+  stock?: string;
+  date?: string;
+  url?: string;
+}
+
+export interface GeyserModel {
+  id: string;
+  brand: string;
+  model: string;
+  sku: string;
+  watts: number;
+  pressure: string;
+  ipx: "IPX4" | "Variant IPX4" | "No IPX4" | string;
+  body: string;
+  thermostat: string;
+  kit: string;
+  warranty: string;
+  weightLb: number | null;
+  cert: string;
+  verStatus: string;
+  w: number;
+  d: number;
+  h: number;
+  tank: string;
+  element: string;
+  safety: string;
+  notes: string;
+  source: string;
+  prices: GeyserPrice[];
+  photos?: string[];
+}
+
+export interface ElectricityDetailRow {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface ElectricitySummaryInfo {
+  title: string;
+  subtitle: string;
+  portalName: string;
+  portalUrl: string;
+  notes: string;
+  details: ElectricityDetailRow[];
+}
+
+export interface WagonRSpecs {
+  variant: string;
+  power: string;
+  topSpeed: string;
+  cubicCapacity: string;
+  cylinders: string;
+  seatingCapacity: string;
+  unladenWeight: string;
+  vehicleClass: string;
+  emissionNorm: string;
+  registrationAuthority: string;
+}
+
 export interface WagonRSummaryInfo {
   regNo: string;
   model: string;
   chassisNo: string;
   engineNo: string;
+  specs?: WagonRSpecs;
   purchaseDate: string;
   purchasePrice: string;
   purchaseKm: string;
   purchasedFrom: string;
   rcRegDate: string;
   rcValidUpto: string;
+  rcDocUrl?: string;
+  rcDocName?: string;
+  rcDocMimeType?: string;
+  licenseDocUrl?: string;
+  licenseDocName?: string;
+  licenseDocMimeType?: string;
   boschName: string;
   boschLocation: string;
   boschUrl: string;
@@ -319,14 +403,17 @@ export interface HomeDb {
   homeInfo: HomeInfo;
   houseSummary: HouseSummaryInfo;
   house102Summary: House102SummaryInfo;
+  electricitySummary: ElectricitySummaryInfo;
   wagonR: WagonRSummaryInfo;
   measurements: MeasurementEntry[];
   appliancePurchases: AppliancePurchase[];
+  geyserModels: GeyserModel[];
   gasAccount: GasAccountInfo;
   gasEvents: GasEvent[];
   sectionEntries: SectionEntry[];
   mediaItems: MediaItem[];
   aiSummary: AiSummaryState;
+  hiddenSections?: Record<string, string[]>;
 }
 
 export interface VaultItem {

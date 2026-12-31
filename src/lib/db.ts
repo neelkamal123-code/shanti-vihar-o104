@@ -31,32 +31,45 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
       ...INITIAL_HOME_DB.house102Summary,
       ...(raw.house102Summary || {}),
     },
+    electricitySummary: {
+      ...INITIAL_HOME_DB.electricitySummary,
+      ...(raw.electricitySummary || {}),
+      details: Array.isArray(raw.electricitySummary?.details)
+        ? raw.electricitySummary.details
+        : INITIAL_HOME_DB.electricitySummary.details,
+    },
     wagonR: {
       ...INITIAL_HOME_DB.wagonR,
       ...(raw.wagonR || {}),
+      specs: {
+        ...INITIAL_HOME_DB.wagonR.specs!,
+        ...(raw.wagonR?.specs || {}),
+      },
       puc: {
         ...INITIAL_HOME_DB.wagonR.puc,
         ...(raw.wagonR?.puc || {}),
       },
     },
-    measurements:
-      Array.isArray(raw.measurements) && raw.measurements.length > 0
-        ? raw.measurements
-        : INITIAL_HOME_DB.measurements,
-    appliancePurchases:
-      Array.isArray(raw.appliancePurchases) && raw.appliancePurchases.length > 0
-        ? raw.appliancePurchases
-        : INITIAL_HOME_DB.appliancePurchases,
+    measurements: Array.isArray(raw.measurements)
+      ? raw.measurements
+      : INITIAL_HOME_DB.measurements,
+    appliancePurchases: Array.isArray(raw.appliancePurchases)
+      ? raw.appliancePurchases
+      : INITIAL_HOME_DB.appliancePurchases,
+    geyserModels:
+      Array.isArray(raw.geyserModels) && raw.geyserModels.length > 0
+        ? raw.geyserModels
+        : INITIAL_HOME_DB.geyserModels,
     gasAccount: { ...INITIAL_HOME_DB.gasAccount, ...(raw.gasAccount || {}) },
     gasEvents: Array.isArray(raw.gasEvents)
       ? raw.gasEvents
       : INITIAL_HOME_DB.gasEvents,
     sectionEntries: Array.isArray(raw.sectionEntries) ? raw.sectionEntries : [],
-    mediaItems:
-      Array.isArray(raw.mediaItems) && raw.mediaItems.length > 0
-        ? raw.mediaItems
-        : INITIAL_HOME_DB.mediaItems,
+    mediaItems: Array.isArray(raw.mediaItems)
+      ? raw.mediaItems
+      : INITIAL_HOME_DB.mediaItems,
     aiSummary: { ...INITIAL_HOME_DB.aiSummary, ...(raw.aiSummary || {}) },
+    hiddenSections: raw.hiddenSections || {},
   };
   merged.gasEvents = [...merged.gasEvents].sort((a, b) => {
     const cmp = b.date.localeCompare(a.date);

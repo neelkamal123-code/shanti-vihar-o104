@@ -1,4 +1,5 @@
 import type { HomeDb } from "./types";
+import { DEFAULT_GEYSER_MODELS } from "./geyser-defaults";
 
 export const INITIAL_HOME_DB: HomeDb = {
   homeInfo: {
@@ -36,6 +37,8 @@ export const INITIAL_HOME_DB: HomeDb = {
       validFrom: "18/10/2026",
       validTo: "17/01/2027",
       issuedDate: "18/10/2026",
+      morningTimings: "6:00 AM – 10:00 AM",
+      eveningTimings: "5:00 PM – 9:00 PM",
       offerHeading: "Special Offer till 31 Mar 2026",
       offerNote:
         "Rates are subject to Plus/Minus as per quarterly revision by the Governing Body.",
@@ -95,11 +98,36 @@ export const INITIAL_HOME_DB: HomeDb = {
     notes:
       "Living in O-102 temporarily until O-104 construction & interiors are completed. Pay ₹19,000 monthly rent to Sonia Dagar between the 5th and 10th of every month.",
   },
+  electricitySummary: {
+    title: "Electricity Meter & Bills",
+    subtitle: "Society & prepaid electricity meter bills portal and readings",
+    portalName: "libertyonline.com",
+    portalUrl: "http://libertyonline.com/",
+    notes:
+      "Use Liberty Online to check society & electricity bills. Upload electricity bills, PDFs, or meter photos below anytime.",
+    details: [
+      { id: "el-1", label: "Flat", value: "Tower O, Flat 104" },
+      { id: "el-2", label: "Billing Portal", value: "Liberty Online" },
+    ],
+  },
+  geyserModels: DEFAULT_GEYSER_MODELS,
   wagonR: {
     regNo: "DL12CJ0818",
     model: "Maruti Suzuki WagonR (Second-Hand)",
     chassisNo: "MA3EWDE1S00733079",
     engineNo: "K10BN4679927",
+    specs: {
+      variant: "VXI 1L P",
+      power: "66 bhp",
+      topSpeed: "152 kmph",
+      cubicCapacity: "998 cc",
+      cylinders: "3",
+      seatingCapacity: "5 Seats",
+      unladenWeight: "885 kg",
+      vehicleClass: "LMV",
+      emissionNorm: "BS 4",
+      registrationAuthority: "Vasant Vihar",
+    },
     purchaseDate: "26 November 2024",
     purchasePrice: "₹2,25,000",
     purchaseKm: "18,400 KM",

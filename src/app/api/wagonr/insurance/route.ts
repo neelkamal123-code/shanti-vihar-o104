@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { readDb, writeDb } from "@/lib/db";
+import type { WagonRInsuranceSummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export async function PATCH(req: Request) {
       documentUrl?: string | null;
       documentName?: string | null;
       documentMimeType?: string | null;
+      summary?: WagonRInsuranceSummary | null;
     };
     if (!body.insuranceId) {
       return NextResponse.json({ error: "Missing insuranceId." }, { status: 400 });
@@ -30,18 +32,28 @@ export async function PATCH(req: Request) {
       );
     }
 
+    const cur = db.wagonR.insurances[idx];
     db.wagonR.insurances[idx] = {
-      ...db.wagonR.insurances[idx],
-      documentUrl: body.documentUrl || undefined,
-      documentName: body.documentName || undefined,
-      documentMimeType: body.documentMimeType || undefined,
+      ...cur,
+      ...(body.documentUrl !== undefined
+        ? { documentUrl: body.documentUrl || undefined }
+        : {}),
+      ...(body.documentName !== undefined
+        ? { documentName: body.documentName || undefined }
+        : {}),
+      ...(body.documentMimeType !== undefined
+        ? { documentMimeType: body.documentMimeType || undefined }
+        : {}),
+      ...(body.summary !== undefined
+        ? { summary: body.summary || undefined }
+        : {}),
     };
 
     await writeDb(db);
     return NextResponse.json({ db: await readDb() });
   } catch {
     return NextResponse.json(
-      { error: "Failed to update insurance document." },
+      { error: "Failed to update insurance policy." },
       { status: 400 },
     );
   }

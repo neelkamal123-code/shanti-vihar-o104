@@ -194,7 +194,10 @@
         "provider": "Bajaj",
         "period": "Till 16 Oct 2025",
         "premium": "₹3,101",
-        "idv": "₹1.66 L"
+        "idv": "₹1.66 L",
+        "documentUrl": "/uploads/1798545378132-bajaj.pdf",
+        "documentName": "bajaj.pdf",
+        "documentMimeType": "application/pdf"
       },
       {
         "id": "ins-2",
@@ -337,7 +340,9 @@
         "linkUrl": "https://share.google/uyjxaFuNtSWSdMv0Y",
         "linkLabel": "Noida Tyre Shop Map"
       }
-    ]
+    ],
+    "prePurchaseHistoryPdfUrl": "/uploads/1798545303661-service-history.pdf",
+    "prePurchaseHistoryPdfName": "service history"
   },
   "measurements": [
     {
@@ -575,6 +580,36 @@
   ],
   "sectionEntries": [],
   "mediaItems": [
+    {
+      "id": "media-1798545617101-34567c",
+      "category": "wagonr",
+      "roomTag": "bills",
+      "title": "rc",
+      "url": "/uploads/1798545617100-rc.pdf",
+      "mimeType": "application/pdf",
+      "date": "2026-12-29",
+      "createdAt": "2026-12-29T12:00:17.101Z"
+    },
+    {
+      "id": "media-1798545617049-823478",
+      "category": "wagonr",
+      "roomTag": "bills",
+      "title": "license",
+      "url": "/uploads/1798545617047-license.pdf",
+      "mimeType": "application/pdf",
+      "date": "2026-12-29",
+      "createdAt": "2026-12-29T12:00:17.049Z"
+    },
+    {
+      "id": "media-1798545303663-527aeb",
+      "category": "wagonr",
+      "roomTag": "bills",
+      "title": "service history",
+      "url": "/uploads/1798545303661-service-history.pdf",
+      "mimeType": "application/pdf",
+      "date": "2026-12-29",
+      "createdAt": "2026-12-29T11:55:03.663Z"
+    },
     {
       "id": "media-1798535602847-ebb192",
       "category": "wagonr",

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type { HomeDb, MediaCategory, O104RoomTag, UserRole } from "@/lib/types";
 import { compressImageFile } from "@/lib/image-compress";
+import { formatOrdinalDate } from "@/lib/date-format";
 
 interface MediaGalleryTabProps {
   db: HomeDb;
@@ -210,6 +211,7 @@ export function MediaGalleryTab({
       return (
         i.title.toLowerCase().includes(q) ||
         i.date.toLowerCase().includes(q) ||
+        formatOrdinalDate(i.date).toLowerCase().includes(q) ||
         i.subtitle.toLowerCase().includes(q) ||
         roomLabel.toLowerCase().includes(q)
       );
@@ -833,7 +835,7 @@ export function MediaGalleryTab({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-1">
                       <Calendar className="h-3 w-3" />
-                      <span>{item.date}</span>
+                      <span>{formatOrdinalDate(item.date)}</span>
                       {item.roomTag && (
                         <>
                           <span>•</span>
