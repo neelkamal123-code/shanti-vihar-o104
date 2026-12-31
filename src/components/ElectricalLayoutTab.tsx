@@ -18,6 +18,9 @@ import {
   Move,
   Ruler,
   Sliders,
+  ChevronDown,
+  ChevronRight,
+  HelpCircle,
 } from "lucide-react";
 import type {
   ElectricalItem,
@@ -168,15 +171,18 @@ function VisualSwitchboardPlate({
 
   const isRedBoard = item.highlight === "red";
   const isAmberBoard = item.highlight === "amber";
+  const isDoubtBoard = item.highlight === "doubt";
 
   return (
     <div
       className={`rounded-xl border-2 p-3 transition ${
         isRedBoard
           ? "border-rose-300 bg-gradient-to-b from-rose-50/70 to-slate-50"
-          : isAmberBoard
-            ? "border-amber-300 bg-gradient-to-b from-amber-50/60 to-slate-50"
-            : "border-slate-300 bg-gradient-to-b from-slate-100 to-slate-50"
+          : isDoubtBoard
+            ? "border-purple-300 bg-gradient-to-b from-purple-50/70 to-slate-50"
+            : isAmberBoard
+              ? "border-amber-300 bg-gradient-to-b from-amber-50/60 to-slate-50"
+              : "border-slate-300 bg-gradient-to-b from-slate-100 to-slate-50"
       }`}
     >
       {/* Plate bezel top bar */}
@@ -187,7 +193,9 @@ function VisualSwitchboardPlate({
               className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide ${
                 isRedBoard
                   ? "bg-rose-600 text-white"
-                  : "bg-slate-800 text-white"
+                  : isDoubtBoard
+                    ? "bg-purple-700 text-white"
+                    : "bg-slate-800 text-white"
               }`}
             >
               {item.moduleSize}
@@ -261,9 +269,28 @@ export function ElectricalLayoutTab({
   const [selectedRoomId, setSelectedRoomId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [redOnly, setRedOnly] = useState(false);
+  const [doubtOnly, setDoubtOnly] = useState(false);
+  // By default all rooms are collapsed
+  const [expandedRooms, setExpandedRooms] = useState<Record<string, boolean>>(
+    {},
+  );
   const [activeSwitchMap, setActiveSwitchMap] = useState<
     Record<string, string | null>
   >({});
+
+  function toggleRoomExpanded(roomId: string) {
+    setExpandedRooms((prev) => ({ ...prev, [roomId]: !prev[roomId] }));
+  }
+
+  function expandAllRooms() {
+    const next: Record<string, boolean> = {};
+    for (const r of rooms) next[r.id] = true;
+    setExpandedRooms(next);
+  }
+
+  function collapseAllRooms() {
+    setExpandedRooms({});
+  }
 
   // Saving / uploading state
   const [saving, setSaving] = useState(false);
@@ -313,6 +340,7 @@ export function ElectricalLayoutTab({
     let boards = 0;
     let instructions = 0;
     let redCount = 0;
+    let doubtCount = 0;
     let photos = 0;
     for (const r of rooms) {
       photos += (r.photos || []).length;
@@ -325,6 +353,9 @@ export function ElectricalLayoutTab({
         ) {
           redCount++;
         }
+        if (it.highlight === "doubt") {
+          doubtCount++;
+        }
         photos += (it.photos || []).length;
       }
     }
@@ -333,6 +364,7 @@ export function ElectricalLayoutTab({
       boards,
       instructions,
       redCount,
+      doubtCount,
       photos,
     };
   }, [rooms]);
@@ -350,6 +382,7 @@ export function ElectricalLayoutTab({
               (it.switches || []).some((s) => s.highlight === "red");
             if (!hasRed) return false;
           }
+          if (doubtOnly && it.highlight !== "doubt") return false;
           if (!q) return true;
           const hay = [
             r.name,
@@ -361,6 +394,7 @@ export function ElectricalLayoutTab({
             it.moduleBreakdown,
             it.heightNote,
             it.instructionText,
+            it.highlight === "doubt" ? "doubt" : "",
             ...(it.switches || []).map((s) => `switch ${s.number} ${s.label}`),
           ]
             .filter(Boolean)
@@ -377,8 +411,8 @@ export function ElectricalLayoutTab({
           }),
         };
       })
-      .filter((r) => r.items.length > 0 || (!q && !redOnly));
-  }, [rooms, selectedRoomId, searchQuery, redOnly]);
+      .filter((r) => r.items.length > 0 || (!q && !redOnly && !doubtOnly));
+  }, [rooms, selectedRoomId, searchQuery, redOnly, doubtOnly]);
 
   // Upload helper for Room or Item
   async function handleUploadPhotos(
@@ -538,6 +572,7 @@ export function ElectricalLayoutTab({
             photos: [],
           };
 
+    setExpandedRooms((prev) => ({ ...prev, [roomId]: true }));
     setEditingItem({ roomId, itemId: "__new__", draft });
   }
 
@@ -657,7 +692,7 @@ export function ElectricalLayoutTab({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
             <div className="text-[10px] font-bold uppercase text-slate-500">
               Rooms
@@ -690,7 +725,15 @@ export function ElectricalLayoutTab({
               {stats.redCount}
             </div>
           </div>
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2 col-span-2 sm:col-span-1">
+          <div className="rounded-xl border border-purple-200 bg-purple-50/60 px-3 py-2">
+            <div className="text-[10px] font-bold uppercase text-purple-700">
+              Doubts
+            </div>
+            <div className="text-base font-extrabold text-purple-800">
+              {stats.doubtCount}
+            </div>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2">
             <div className="text-[10px] font-bold uppercase text-emerald-700">
               Section Photos
             </div>
@@ -769,7 +812,10 @@ export function ElectricalLayoutTab({
               <button
                 key={r.id}
                 type="button"
-                onClick={() => setSelectedRoomId(r.id)}
+                onClick={() => {
+                  setSelectedRoomId(r.id);
+                  setExpandedRooms((prev) => ({ ...prev, [r.id]: true }));
+                }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   selectedRoomId === r.id
                     ? "bg-amber-600 text-white shadow-sm"
@@ -783,7 +829,7 @@ export function ElectricalLayoutTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-52">
+            <div className="relative flex-1 sm:w-48">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 value={searchQuery}
@@ -799,8 +845,33 @@ export function ElectricalLayoutTab({
                 onChange={(e) => setRedOnly(e.target.checked)}
                 className="rounded text-rose-600 focus:ring-rose-500"
               />
-              Red Priority Only
+              Red
             </label>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-700 text-xs font-semibold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={doubtOnly}
+                onChange={(e) => setDoubtOnly(e.target.checked)}
+                className="rounded text-purple-600 focus:ring-purple-500"
+              />
+              Doubt
+            </label>
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={expandAllRooms}
+                className="px-2 py-1 rounded-lg text-slate-700 hover:bg-white hover:shadow-xs cursor-pointer"
+              >
+                Expand All
+              </button>
+              <button
+                type="button"
+                onClick={collapseAllRooms}
+                className="px-2 py-1 rounded-lg text-slate-700 hover:bg-white hover:shadow-xs cursor-pointer"
+              >
+                Collapse All
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -813,6 +884,17 @@ export function ElectricalLayoutTab({
       ) : (
         filteredRooms.map((room) => {
           const isUploadingRoom = uploadingKey === `room-${room.id}`;
+          const hasActiveFilter =
+            Boolean(searchQuery.trim()) || redOnly || doubtOnly;
+          const isExpanded = hasActiveFilter || Boolean(expandedRooms[room.id]);
+          const roomDoubts = room.items.filter(
+            (it) => it.highlight === "doubt",
+          ).length;
+          const roomReds = room.items.filter(
+            (it) =>
+              it.highlight === "red" ||
+              (it.switches || []).some((s) => s.highlight === "red"),
+          ).length;
           return (
             <section
               key={room.id}
@@ -823,7 +905,11 @@ export function ElectricalLayoutTab({
               }`}
             >
               {/* Room Header */}
-              <div className="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div
+                className={`p-4 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                  isExpanded ? "border-b border-slate-200" : ""
+                }`}
+              >
                 {isAdmin && editingRoomId === room.id ? (
                   <div className="flex flex-wrap items-center gap-2 flex-1">
                     <input
@@ -858,21 +944,45 @@ export function ElectricalLayoutTab({
                     </button>
                   </div>
                 ) : (
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-base font-extrabold text-slate-900">
-                        {room.name}
-                      </h4>
-                      {room.subtitle && (
-                        <span className="text-xs font-medium text-slate-500">
-                          ({room.subtitle})
-                        </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleRoomExpanded(room.id)}
+                    className="flex flex-wrap items-center gap-2 text-left cursor-pointer group flex-1"
+                  >
+                    <span className="h-6 w-6 rounded-lg bg-white border border-slate-200 group-hover:border-slate-300 flex items-center justify-center text-slate-600 shrink-0">
+                      {isExpanded ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
                       )}
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-700">
-                        {room.items.length} items
+                    </span>
+                    <h4 className="text-base font-extrabold text-slate-900">
+                      {room.name}
+                    </h4>
+                    {room.subtitle && (
+                      <span className="text-xs font-medium text-slate-500">
+                        ({room.subtitle})
                       </span>
-                    </div>
-                  </div>
+                    )}
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-700">
+                      {room.items.length} items
+                    </span>
+                    {roomReds > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                        {roomReds} Red
+                      </span>
+                    )}
+                    {roomDoubts > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">
+                        {roomDoubts} Doubt
+                      </span>
+                    )}
+                    {(room.photos || []).length > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                        {room.photos!.length} Photo{room.photos!.length > 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </button>
                 )}
 
                 {isAdmin && (
@@ -941,6 +1051,9 @@ export function ElectricalLayoutTab({
                 )}
               </div>
 
+              {/* Collapsible Room Body */}
+              {isExpanded && (
+                <>
               {/* Room-level Uploaded Photos */}
               {(room.photos || []).length > 0 && (
                 <div className="px-4 py-2.5 bg-slate-50/40 border-b border-slate-100 flex items-center gap-2 overflow-x-auto">
@@ -1026,6 +1139,7 @@ export function ElectricalLayoutTab({
 
                   const isRed = item.highlight === "red";
                   const isAmber = item.highlight === "amber";
+                  const isDoubt = item.highlight === "doubt";
                   const isUploadingThis =
                     uploadingKey === `item-${room.id}-${item.id}`;
                   const activeSwId = activeSwitchMap[item.id] || null;
@@ -1036,9 +1150,11 @@ export function ElectricalLayoutTab({
                       className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition ${
                         isRed
                           ? "border-rose-300 bg-rose-50/30 shadow-sm"
-                          : isAmber
-                            ? "border-amber-300 bg-amber-50/25 shadow-sm"
-                            : "border-slate-200 bg-white shadow-sm"
+                          : isDoubt
+                            ? "border-purple-300 bg-purple-50/35 shadow-sm"
+                            : isAmber
+                              ? "border-amber-300 bg-amber-50/25 shadow-sm"
+                              : "border-slate-200 bg-white shadow-sm"
                       }`}
                     >
                       <div className="space-y-3">
@@ -1050,9 +1166,11 @@ export function ElectricalLayoutTab({
                                 className={`h-6 min-w-[24px] px-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
                                   isRed
                                     ? "bg-rose-600 text-white"
-                                    : isAmber
-                                      ? "bg-amber-500 text-white"
-                                      : "bg-slate-800 text-white"
+                                    : isDoubt
+                                      ? "bg-purple-600 text-white"
+                                      : isAmber
+                                        ? "bg-amber-500 text-white"
+                                        : "bg-slate-800 text-white"
                                 }`}
                               >
                                 {item.itemNumber}
@@ -1065,9 +1183,19 @@ export function ElectricalLayoutTab({
                                     Main Board
                                   </span>
                                 )}
+                                {isDoubt && (
+                                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide bg-purple-600 text-white shadow-xs">
+                                    <HelpCircle className="h-3 w-3" />
+                                    Doubt
+                                  </span>
+                                )}
                                 <h5
                                   className={`text-sm font-bold leading-snug ${
-                                    isRed ? "text-rose-800" : "text-slate-900"
+                                    isRed
+                                      ? "text-rose-800"
+                                      : isDoubt
+                                        ? "text-purple-900"
+                                        : "text-slate-900"
                                   }`}
                                 >
                                   {item.title}
@@ -1154,11 +1282,15 @@ export function ElectricalLayoutTab({
                             className={`rounded-xl px-3 py-2 text-xs font-semibold flex items-start gap-2 ${
                               isRed
                                 ? "bg-rose-100/90 border border-rose-300 text-rose-900"
-                                : "bg-amber-100/80 border border-amber-300 text-amber-900"
+                                : isDoubt
+                                  ? "bg-purple-100/90 border border-purple-300 text-purple-900"
+                                  : "bg-amber-100/80 border border-amber-300 text-amber-900"
                             }`}
                           >
                             {isRed ? (
                               <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                            ) : isDoubt ? (
+                              <HelpCircle className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
                             ) : (
                               <Move className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                             )}
@@ -1289,6 +1421,8 @@ export function ElectricalLayoutTab({
                   );
                 })}
               </div>
+                </>
+              )}
             </section>
           );
         })
@@ -1301,12 +1435,17 @@ export function ElectricalLayoutTab({
           Tip:
         </span>
         <span>
-          Click any switch (<strong>S1, S2...</strong>) on a board plate to
-          highlight what it controls.
+          Click a room header to expand/collapse, or click any switch (
+          <strong>S1, S2...</strong>) on a board plate to highlight what it
+          controls.
         </span>
         <span className="inline-flex items-center gap-1 text-rose-700 font-semibold">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block" />
-          Red = High-priority / Do-not-touch / New board items from blueprint
+          Red = Priority / Do-not-touch
+        </span>
+        <span className="inline-flex items-center gap-1 text-purple-700 font-semibold">
+          <span className="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block" />
+          Purple = Doubt / Needs confirmation
         </span>
       </div>
     </div>
@@ -1434,6 +1573,7 @@ function ItemEditorForm({
             <option value="none">Normal</option>
             <option value="amber">Amber (Move / Placement)</option>
             <option value="red">Red (Priority / Do Not Touch)</option>
+            <option value="doubt">Doubt (Purple — Needs Confirmation)</option>
           </select>
         </div>
 

@@ -421,7 +421,7 @@ export interface ElectricalItem {
   regulators?: number;
   switches?: ElectricalSwitch[];
   instructionText?: string;
-  highlight?: "red" | "amber" | "none";
+  highlight?: "red" | "amber" | "doubt" | "none";
   photos?: string[];
 }
 
