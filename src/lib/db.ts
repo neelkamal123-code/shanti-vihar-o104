@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getStore } from "@netlify/blobs";
+import {
+  hasVercelBlob,
+  isVercelRuntime,
+  readVercelJson,
+  writeVercelJson,
+} from "./blob-storage";
 import { INITIAL_HOME_DB } from "./seed";
 import localSnapshot from "./local-snapshot.json";
 import type { HomeDb, UserRole } from "./types";
@@ -9,6 +15,7 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const BLOB_STORE_NAME = "shanti-vihar-o104-data";
 const BLOB_DB_KEY = "home-db-v5";
+const VERCEL_DB_PATH = "db/home-db-v5.json";
 
 const DEFAULT_SNAPSHOT = localSnapshot as unknown as Partial<HomeDb>;
 
@@ -116,6 +123,19 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 export async function readDb(): Promise<HomeDb> {
+  if (hasVercelBlob()) {
+    try {
+      const data = await withTimeout(
+        readVercelJson<Partial<HomeDb>>(VERCEL_DB_PATH),
+        4000,
+      );
+      if (data) return hydrateDb(data);
+      return hydrateDb(DEFAULT_SNAPSHOT);
+    } catch {
+      return hydrateDb(DEFAULT_SNAPSHOT);
+    }
+  }
+
   if (isNetlifyRuntime()) {
     try {
       const store = getStore(BLOB_STORE_NAME);
@@ -130,6 +150,10 @@ export async function readDb(): Promise<HomeDb> {
     }
   }
 
+  if (isVercelRuntime()) {
+    return hydrateDb(DEFAULT_SNAPSHOT);
+  }
+
   ensureLocalDbFile();
   const raw = fs.readFileSync(DB_FILE, "utf8");
   return hydrateDb(JSON.parse(raw) as Partial<HomeDb>);
@@ -137,10 +161,22 @@ export async function readDb(): Promise<HomeDb> {
 
 export async function writeDb(db: HomeDb): Promise<void> {
   const clean = hydrateDb(db);
+
+  if (hasVercelBlob()) {
+    await writeVercelJson(VERCEL_DB_PATH, clean);
+    return;
+  }
+
   if (isNetlifyRuntime()) {
     const store = getStore(BLOB_STORE_NAME);
     await store.setJSON(BLOB_DB_KEY, clean);
     return;
+  }
+
+  if (isVercelRuntime()) {
+    throw new Error(
+      "Vercel Blob store is not connected. Connect a Vercel Blob store in Project Settings -> Storage to save changes.",
+    );
   }
 
   ensureLocalDbFile();

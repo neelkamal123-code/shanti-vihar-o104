@@ -3,6 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { getStore } from "@netlify/blobs";
 import { getAdminPassword } from "./auth";
+import {
+  hasVercelBlob,
+  isVercelRuntime,
+  readVercelJson,
+  writeVercelJson,
+} from "./blob-storage";
 import { isNetlifyRuntime } from "./db";
 import type { VaultItem } from "./types";
 
@@ -10,6 +16,7 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const VAULT_FILE = path.join(DATA_DIR, "vault.enc.json");
 const BLOB_VAULT_STORE = "shanti-vihar-o104-vault";
 const BLOB_VAULT_KEY = "vault-enc-v1";
+const VERCEL_VAULT_PATH = "vault/vault-enc-v1.json";
 
 const SALT = "shanti-vihar-o104-vault-v1";
 
@@ -70,6 +77,19 @@ function decryptItems(envelope: EncryptedEnvelope): VaultItem[] {
 }
 
 export async function readVault(): Promise<VaultItem[]> {
+  if (hasVercelBlob()) {
+    try {
+      const env = await readVercelJson<EncryptedEnvelope>(VERCEL_VAULT_PATH);
+      if (!env) {
+        await writeVault(DEFAULT_VAULT_ITEMS);
+        return DEFAULT_VAULT_ITEMS;
+      }
+      return decryptItems(env);
+    } catch {
+      return DEFAULT_VAULT_ITEMS;
+    }
+  }
+
   if (isNetlifyRuntime()) {
     try {
       const store = getStore(BLOB_VAULT_STORE);
@@ -84,6 +104,10 @@ export async function readVault(): Promise<VaultItem[]> {
     } catch {
       return DEFAULT_VAULT_ITEMS;
     }
+  }
+
+  if (isVercelRuntime()) {
+    return DEFAULT_VAULT_ITEMS;
   }
 
   if (!fs.existsSync(DATA_DIR)) {
@@ -105,10 +129,22 @@ export async function readVault(): Promise<VaultItem[]> {
 
 export async function writeVault(items: VaultItem[]): Promise<void> {
   const envelope = encryptItems(items);
+
+  if (hasVercelBlob()) {
+    await writeVercelJson(VERCEL_VAULT_PATH, envelope);
+    return;
+  }
+
   if (isNetlifyRuntime()) {
     const store = getStore(BLOB_VAULT_STORE);
     await store.setJSON(BLOB_VAULT_KEY, envelope);
     return;
+  }
+
+  if (isVercelRuntime()) {
+    throw new Error(
+      "Vercel Blob store is not connected. Connect a Vercel Blob store to save vault items.",
+    );
   }
 
   if (!fs.existsSync(DATA_DIR)) {
