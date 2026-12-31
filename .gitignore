@@ -14,8 +14,9 @@ out/
 .env.local
 .env*.local
 
-# encrypted vault & runtime data
-data/vault.enc.json
+# encrypted vault, local runtime data & private uploads
+data/
+public/uploads/
 
 # logs & os
 *.log
@@ -23,3 +24,5 @@ data/vault.enc.json
 Thumbs.db
 
 tsconfig.tsbuildinfo
+.vercel
+.env*

@@ -8,7 +8,6 @@ import {
   writeVercelJson,
 } from "./blob-storage";
 import { INITIAL_HOME_DB } from "./seed";
-import localSnapshot from "./local-snapshot.json";
 import type { HomeDb, UserRole } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -17,7 +16,7 @@ const BLOB_STORE_NAME = "shanti-vihar-o104-data";
 const BLOB_DB_KEY = "home-db-v5";
 const VERCEL_DB_PATH = "db/home-db-v5.json";
 
-const DEFAULT_SNAPSHOT = localSnapshot as unknown as Partial<HomeDb>;
+const DEFAULT_SNAPSHOT: Partial<HomeDb> = INITIAL_HOME_DB;
 
 export function isNetlifyRuntime(): boolean {
   return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
