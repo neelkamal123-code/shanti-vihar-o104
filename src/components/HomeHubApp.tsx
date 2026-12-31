@@ -31,6 +31,7 @@ import {
   Car,
   Search,
   Pencil,
+  HardDrive,
 } from "lucide-react";
 import type { HomeDb, MediaCategory, UserRole } from "@/lib/types";
 import { AuthGate } from "./AuthGate";
@@ -125,6 +126,116 @@ export function HomeHubApp() {
   const [adminPassword, setAdminPassword] = useState("");
   const [switchError, setSwitchError] = useState("");
   const [switching, setSwitching] = useState(false);
+
+  // Live Vercel Blob Storage Stats (Admin only)
+  const [storageStats, setStorageStats] = useState<{
+    provider: string;
+    usedBytes: number;
+    quotaBytes: number;
+    remainingBytes: number;
+    usedPercent: number;
+    blobCount: number;
+    mediaCount: number;
+    mediaBytes: number;
+    estimatedPhotosRemaining: number;
+  } | null>(null);
+  const [loadingStorage, setLoadingStorage] = useState(false);
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+
+  function formatBytes(bytes: number): string {
+    if (bytes >= 1024 * 1024 * 1024) {
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    if (bytes >= 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${bytes} B`;
+  }
+
+  async function loadStorageStats() {
+    setLoadingStorage(true);
+    try {
+      const res = await fetch("/api/storage", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setStorageStats(data);
+      }
+    } catch {
+      // ignore transient error
+    } finally {
+      setLoadingStorage(false);
+    }
+  }
+
+  useEffect(() => {
+    if (role === "admin") {
+      void loadStorageStats();
+    } else {
+      setStorageStats(null);
+      setStorageModalOpen(false);
+    }
+  }, [role]);
+
+  // Tab navigation with browser/phone Back button returning to Homepage (O-104 Summary)
+  function navigateTab(nextTab: TabId) {
+    if (nextTab === activeTab) return;
+    if (typeof window !== "undefined") {
+      if (nextTab === "house") {
+        window.history.replaceState({ tab: "house" }, "", "#house");
+      } else if (activeTab === "house") {
+        window.history.pushState({ tab: nextTab }, "", `#${nextTab}`);
+      } else {
+        window.history.replaceState({ tab: nextTab }, "", `#${nextTab}`);
+      }
+    }
+    setActiveTab(nextTab);
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const validTabs: TabId[] = [
+      "house",
+      "house102",
+      "gas",
+      "electricity",
+      "appliances",
+      "wagonr",
+      "media",
+      "vault",
+    ];
+    const hashTab = window.location.hash.replace("#", "") as TabId;
+    if (hashTab && hashTab !== "house" && validTabs.includes(hashTab)) {
+      window.history.replaceState({ tab: "house" }, "", "#house");
+      window.history.pushState({ tab: hashTab }, "", `#${hashTab}`);
+      setActiveTab(hashTab);
+    } else {
+      window.history.replaceState({ tab: "house" }, "", "#house");
+    }
+
+    const onPopState = () => {
+      if (lightboxUrl) {
+        setLightboxUrl(null);
+        return;
+      }
+      if (globalSearchOpen) {
+        setGlobalSearchOpen(false);
+        return;
+      }
+      if (storageModalOpen) {
+        setStorageModalOpen(false);
+        return;
+      }
+      setActiveTab("house");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [lightboxUrl, globalSearchOpen, storageModalOpen]);
 
   async function loadHomeDb() {
     setLoadError("");
@@ -320,8 +431,8 @@ export function HomeHubApp() {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: "house", label: "House O-104 Summary", icon: Building },
-    { id: "house102", label: "House O-102 Summary", icon: Key },
+    { id: "house", label: "O-104 Summary", icon: Building },
+    { id: "house102", label: "O-102 Summary", icon: Key },
     { id: "gas", label: "Gas Connection (HCG)", icon: Flame },
     { id: "appliances", label: "Appliances & Sizes", icon: Ruler },
     { id: "wagonr", label: "Car — WagonR", icon: Car },
@@ -335,19 +446,29 @@ export function HomeHubApp() {
   const globalResults = runGlobalSearch(db, globalQuery);
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-clip">
+      {/* Floating Mobile 3-Line Drawer Button (always visible even when scrolling) */}
+      <button
+        onClick={() => setMobileMenuOpen(true)}
+        className="md:hidden fixed top-2.5 left-3 z-40 h-9 w-9 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-md shadow-md text-slate-700 hover:text-slate-900 active:bg-slate-100 flex items-center justify-center cursor-pointer"
+        aria-label="Open menu"
+        title="Open navigation drawer"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar (persistent on md+ so mobile "Request Desktop Site" at 980px gets full desktop mode!) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-72 shrink-0 border-r border-slate-200 bg-white flex flex-col transition-transform duration-200 ${
-          mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        className={`fixed md:sticky top-0 left-0 z-50 md:z-40 h-screen w-64 lg:w-72 shrink-0 border-r border-slate-200 bg-white flex flex-col transition-transform duration-200 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
         {/* Brand + Copy Address Button */}
@@ -368,7 +489,7 @@ export function HomeHubApp() {
             </div>
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
             >
               <X className="h-5 w-5" />
             </button>
@@ -402,7 +523,7 @@ export function HomeHubApp() {
               <button
                 key={item.id}
                 onClick={() => {
-                  setActiveTab(item.id);
+                  navigateTab(item.id);
                   setMobileMenuOpen(false);
                 }}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
@@ -421,6 +542,55 @@ export function HomeHubApp() {
             );
           })}
         </nav>
+
+        {/* Admin Live Vercel Blob Storage Meter in Sidebar */}
+        {isAdmin && (
+          <div className="px-3 pt-2 pb-1 border-t border-slate-200 bg-slate-50/70">
+            <button
+              type="button"
+              onClick={() => {
+                setStorageModalOpen(true);
+                void loadStorageStats();
+              }}
+              className="w-full text-left rounded-xl border border-emerald-200 bg-white hover:border-emerald-400 p-2.5 space-y-1.5 transition cursor-pointer"
+              title="Click for full Vercel Blob storage details"
+            >
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                  <HardDrive className="h-3.5 w-3.5 text-emerald-600" />
+                  Vercel Storage
+                </span>
+                <span className="font-mono font-semibold text-emerald-700">
+                  {storageStats
+                    ? `${storageStats.usedPercent.toFixed(1)}%`
+                    : loadingStorage
+                      ? "..."
+                      : "—"}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{
+                    width: `${Math.max(2, storageStats?.usedPercent || 0)}%`,
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] text-slate-500">
+                <span>
+                  {storageStats
+                    ? `${formatBytes(storageStats.usedBytes)} / ${formatBytes(storageStats.quotaBytes)}`
+                    : "Loading..."}
+                </span>
+                <span className="font-semibold text-emerald-700">
+                  {storageStats
+                    ? `${formatBytes(storageStats.remainingBytes)} left`
+                    : ""}
+                </span>
+              </div>
+            </button>
+          </div>
+        )}
 
         {/* Separate Apps Section */}
         <div className="p-3 border-t border-slate-200 space-y-2 bg-slate-50/70">
@@ -478,15 +648,8 @@ export function HomeHubApp() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xl px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xl pl-14 pr-3 md:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 active:bg-slate-100 shrink-0"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
             <div className="min-w-0">
               <div className="sm:hidden text-xs font-bold text-slate-900 truncate">
                 O-104 • Shanti Vihar
@@ -498,6 +661,24 @@ export function HomeHubApp() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStorageModalOpen(true);
+                  void loadStorageStats();
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-800 cursor-pointer whitespace-nowrap"
+                title="View Vercel Blob storage used & remaining"
+              >
+                <HardDrive className="h-3.5 w-3.5 text-emerald-600" />
+                <span>
+                  {storageStats
+                    ? `${formatBytes(storageStats.usedBytes)} / ${formatBytes(storageStats.quotaBytes)}`
+                    : "Storage"}
+                </span>
+              </button>
+            )}
             <button
               onClick={() => {
                 setGlobalQuery("");
@@ -599,7 +780,7 @@ export function HomeHubApp() {
         </header>
 
         {/* Active Tab View (extra bottom padding on mobile for bottom nav) */}
-        <main className="flex-1 px-3 py-4 sm:p-6 pb-24 lg:pb-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-3 py-4 sm:p-6 pb-24 md:pb-6 max-w-6xl w-full mx-auto">
           {activeTab === "house" && (
             <HouseSummaryTab
               db={db}
@@ -609,7 +790,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenO104Images={() => {
                 setMediaInitialCat("o104");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -623,7 +804,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenO102Images={() => {
                 setMediaInitialCat("o102");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -637,7 +818,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenGasMedia={() => {
                 setMediaInitialCat("gas");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -651,7 +832,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenElectricityMedia={() => {
                 setMediaInitialCat("electricity");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -666,7 +847,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenAppliancesMedia={() => {
                 setMediaInitialCat("appliances");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -680,7 +861,7 @@ export function HomeHubApp() {
               onOpenLightbox={openLightbox}
               onOpenWagonRMedia={() => {
                 setMediaInitialCat("wagonr");
-                setActiveTab("media");
+                navigateTab("media");
               }}
             />
           )}
@@ -699,7 +880,7 @@ export function HomeHubApp() {
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-lg px-2 py-1.5 grid grid-cols-5 gap-1">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-lg px-2 py-1.5 grid grid-cols-5 gap-1">
           {[
             { id: "house" as TabId, label: "O-104", icon: Building },
             { id: "house102" as TabId, label: "O-102", icon: Key },
@@ -712,7 +893,7 @@ export function HomeHubApp() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => navigateTab(item.id)}
                 className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition cursor-pointer ${
                   active
                     ? "bg-emerald-50 text-emerald-700"
@@ -788,7 +969,7 @@ export function HomeHubApp() {
                         if (hit.appliancesView) {
                           setAppliancesInitialView(hit.appliancesView);
                         }
-                        setActiveTab(hit.tab);
+                        navigateTab(hit.tab);
                         setGlobalSearchOpen(false);
                         if (hit.imageUrl) openLightbox(hit.imageUrl);
                       }}
@@ -810,6 +991,112 @@ export function HomeHubApp() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Vercel Blob Storage Modal */}
+      {storageModalOpen && isAdmin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+          onClick={() => setStorageModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                  <HardDrive className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Vercel Storage Usage
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {storageStats?.provider || "Vercel Blob (Private)"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void loadStorageStats()}
+                  disabled={loadingStorage}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                  title="Refresh storage stats"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loadingStorage ? "animate-spin" : ""}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStorageModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {storageStats ? (
+              <div className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between text-xs">
+                    <span className="font-bold text-slate-900">
+                      {formatBytes(storageStats.usedBytes)} used
+                    </span>
+                    <span className="text-slate-500">
+                      of {formatBytes(storageStats.quotaBytes)} total (
+                      {storageStats.usedPercent.toFixed(2)}%)
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all"
+                      style={{
+                        width: `${Math.max(2, storageStats.usedPercent)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                    <div className="text-[10px] font-semibold text-emerald-800 uppercase">
+                      Available to Add
+                    </div>
+                    <div className="text-base font-bold text-slate-900 mt-0.5">
+                      {formatBytes(storageStats.remainingBytes)}
+                    </div>
+                    <div className="text-[10px] text-emerald-700 mt-0.5">
+                      ~{storageStats.estimatedPhotosRemaining.toLocaleString("en-IN")}{" "}
+                      more photos
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-[10px] font-semibold text-slate-500 uppercase">
+                      Total Stored Files
+                    </div>
+                    <div className="text-base font-bold text-slate-900 mt-0.5">
+                      {storageStats.blobCount} blobs
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      {storageStats.mediaCount} media (
+                      {formatBytes(storageStats.mediaBytes)})
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="py-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                Checking live Vercel Blob storage...
+              </div>
+            )}
           </div>
         </div>
       )}

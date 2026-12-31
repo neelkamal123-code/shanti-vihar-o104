@@ -180,6 +180,7 @@ export interface GymDetailsInfo {
   issuedDate: string;
   morningTimings?: string;
   eveningTimings?: string;
+  weeklyOff?: string;
   offerHeading: string;
   offerNote: string;
   fees: GymFeeRow[];

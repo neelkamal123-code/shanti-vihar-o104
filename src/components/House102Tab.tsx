@@ -88,7 +88,7 @@ export function House102Tab({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
-                House O-102 Summary
+                O-102 Summary
               </h2>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                 Current Residence
@@ -384,7 +384,7 @@ export function House102Tab({
       {/* Universal Admin Upload / Note / PDF / AI Parse Panel */}
       <SectionAdminPanel
         section="house102"
-        sectionLabel="House O-102 (Rent Receipts, Bills & Notes)"
+        sectionLabel="O-102 (Rent Receipts, Bills & Notes)"
         db={db}
         role={role}
         onDbChange={onDbChange}

@@ -43,6 +43,7 @@ export const INITIAL_HOME_DB: HomeDb = {
       issuedDate: "",
       morningTimings: "6:00 AM – 10:00 AM",
       eveningTimings: "5:00 PM – 9:00 PM",
+      weeklyOff: "Friday (Off)",
       offerHeading: "",
       offerNote: "",
       fees: [],

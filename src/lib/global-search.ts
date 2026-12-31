@@ -52,7 +52,7 @@ export function runGlobalSearch(db: HomeDb, rawQuery: string): GlobalSearchHit[]
   const hi = db.homeInfo;
   docs.push({
     id: "o104-overview",
-    section: "House O-104",
+    section: "O-104",
     title: `O-104 ${hi.society} — Area, Parking, Wi-Fi & Maintenance`,
     subtitle: `Area ${hs.totalArea} • Car ${hs.carParking} • 2W ${hs.twoWheelerParking} • ${hs.maintenanceMonthly} • Wi-Fi ${hs.viharaClubWifi}`,
     tab: "house",
@@ -100,6 +100,7 @@ export function runGlobalSearch(db: HomeDb, rawQuery: string): GlobalSearchHit[]
       withDates(gym.issuedDate),
       gym.morningTimings || "6:00 AM – 10:00 AM 6-10",
       gym.eveningTimings || "5:00 PM – 9:00 PM 5-9",
+      gym.weeklyOff || "Friday Off Closed",
       gym.offerHeading,
       gym.offerNote,
       ...gym.fees.map(
@@ -137,7 +138,7 @@ export function runGlobalSearch(db: HomeDb, rawQuery: string): GlobalSearchHit[]
   const h102 = db.house102Summary;
   docs.push({
     id: "o102-main",
-    section: "House O-102",
+    section: "O-102",
     title: `O-102 Rent (${h102.monthlyRent}) — ${h102.payTo}`,
     subtitle: `Shifted ${formatOrdinalDate(h102.shiftedDate)} • ${h102.paymentWindow}`,
     tab: "house102",

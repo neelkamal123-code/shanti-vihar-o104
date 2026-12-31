@@ -286,10 +286,11 @@ export function HouseSummaryTab({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
-                O-104 {homeInfo.society} — Summary
+                O-104 Summary
               </h2>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                {homeInfo.sector}, {homeInfo.city} • {homeInfo.pinCode}
+                {homeInfo.society} • {homeInfo.sector}, {homeInfo.city} •{" "}
+                {homeInfo.pinCode}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5 truncate">
@@ -978,6 +979,17 @@ export function HouseSummaryTab({
                   className="rounded border border-slate-300 px-2 py-1"
                 />
                 <input
+                  value={gymDraft.weeklyOff || ""}
+                  onChange={(e) =>
+                    setGymDraft({
+                      ...gymDraft,
+                      weeklyOff: e.target.value,
+                    })
+                  }
+                  placeholder="Weekly Off (Friday Off)"
+                  className="rounded border border-slate-300 px-2 py-1"
+                />
+                <input
                   value={gymDraft.offerHeading}
                   onChange={(e) =>
                     setGymDraft({ ...gymDraft, offerHeading: e.target.value })
@@ -1153,7 +1165,7 @@ export function HouseSummaryTab({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[11px]">
                 <div className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5">
                   <span className="text-slate-500">Member: </span>
                   <strong className="text-slate-900">
@@ -1186,6 +1198,12 @@ export function HouseSummaryTab({
                   <span className="text-indigo-800">Evening: </span>
                   <strong className="text-slate-900">
                     {gym.eveningTimings || "5:00 PM – 9:00 PM"}
+                  </strong>
+                </div>
+                <div className="rounded-lg bg-rose-50/70 border border-rose-200 px-2.5 py-1.5">
+                  <span className="text-rose-700">Closed: </span>
+                  <strong className="text-rose-900">
+                    {gym.weeklyOff || "Friday (Off)"}
                   </strong>
                 </div>
               </div>
@@ -1531,10 +1549,10 @@ export function HouseSummaryTab({
         )}
       </div>
 
-      {/* Universal Admin Upload / Note / PDF / AI Parse Panel for House O-104 */}
+      {/* Universal Admin Upload / Note / PDF / AI Parse Panel for O-104 */}
       <SectionAdminPanel
         section="house104"
-        sectionLabel="House O-104 (Construction, Society & General Notes)"
+        sectionLabel="O-104 (Construction, Society & General Notes)"
         db={db}
         role={role}
         onDbChange={onDbChange}
