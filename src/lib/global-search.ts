@@ -18,7 +18,7 @@ export interface GlobalSearchHit {
   title: string;
   subtitle: string;
   tab: SearchTargetTab;
-  appliancesView?: "overview" | "details";
+  appliancesView?: "overview" | "details" | "electrical";
   imageUrl?: string;
 }
 
@@ -287,6 +287,42 @@ export function runGlobalSearch(db: HomeDb, rawQuery: string): GlobalSearchHit[]
         "geyser 3l instant water heater",
       ].join(" "),
     });
+  }
+
+  for (const room of db.electricalLayout || []) {
+    for (const item of room.items || []) {
+      docs.push({
+        id: `elec-${room.id}-${item.id}`,
+        section: "Electrical Layout",
+        title: `${room.name}: ${item.title}${item.moduleSize ? ` (${item.moduleSize})` : ""}`,
+        subtitle: [
+          item.locationTag,
+          item.heightNote,
+          item.instructionText,
+          ...(item.switches || []).map((s) => `S${s.number}: ${s.label}`),
+        ]
+          .filter(Boolean)
+          .join(" • ")
+          .slice(0, 140),
+        tab: "appliances",
+        appliancesView: "electrical",
+        haystack: [
+          room.name,
+          room.subtitle,
+          item.itemNumber,
+          item.title,
+          item.locationTag,
+          item.moduleSize,
+          item.moduleBreakdown,
+          item.heightNote,
+          item.instructionText,
+          ...(item.switches || []).map((s) => `switch ${s.number} ${s.label}`),
+          "electrical layout switchboard board socket switch regulator module",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
+    }
   }
 
   // 5. Car — WagonR (Main, Specs, PUC, Insurances, Bosch/Battery/Tyres, Timeline)

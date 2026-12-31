@@ -66,6 +66,9 @@ export async function PATCH(req: Request) {
     if (Array.isArray(body.geyserModels)) {
       db.geyserModels = body.geyserModels;
     }
+    if (Array.isArray(body.electricalLayout)) {
+      db.electricalLayout = body.electricalLayout;
+    }
     if (body.gasAccount) {
       db.gasAccount = { ...db.gasAccount, ...body.gasAccount };
     }

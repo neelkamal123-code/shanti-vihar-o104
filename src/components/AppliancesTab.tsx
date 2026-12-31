@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   ArrowRight,
   Flame,
+  Zap,
   Pencil,
   Trash2,
   Plus,
@@ -30,6 +31,7 @@ import type {
 } from "@/lib/types";
 import { SectionAdminPanel } from "./SectionAdminPanel";
 import { GeyserExplorer } from "./GeyserExplorer";
+import { ElectricalLayoutTab } from "./ElectricalLayoutTab";
 import { patchHomeDb } from "@/lib/home-patch";
 import { compressImageFile } from "@/lib/image-compress";
 import { formatOrdinalDate } from "@/lib/date-format";
@@ -38,13 +40,13 @@ interface AppliancesTabProps {
   db: HomeDb;
   role: UserRole;
   editMode?: boolean;
-  initialView?: "overview" | "details";
+  initialView?: "overview" | "details" | "electrical";
   onDbChange: (db: HomeDb) => void;
   onOpenLightbox: (url: string) => void;
   onOpenAppliancesMedia: () => void;
 }
 
-type AppliancesView = "overview" | "details";
+type AppliancesView = "overview" | "details" | "electrical";
 type DetailTool = "geyser";
 
 export function AppliancesTab({
@@ -289,6 +291,18 @@ export function AppliancesTab({
             </button>
             <button
               type="button"
+              onClick={() => setView("electrical")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                view === "electrical"
+                  ? "bg-amber-600 text-white shadow-sm"
+                  : "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5" />
+              Electrical Layout (Switchboards)
+            </button>
+            <button
+              type="button"
               onClick={() => setView("details")}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 view === "details"
@@ -321,6 +335,17 @@ export function AppliancesTab({
           )}
         </div>
       </div>
+
+      {/* VIEW 3: ELECTRICAL LAYOUT & SWITCHBOARDS */}
+      {view === "electrical" && (
+        <ElectricalLayoutTab
+          db={db}
+          role={role}
+          editMode={editMode}
+          onDbChange={onDbChange}
+          onOpenLightbox={onOpenLightbox}
+        />
+      )}
 
       {/* VIEW 2: APPLIANCES DETAILS -> 3L GEYSER EXPLORER */}
       {view === "details" && detailTool === "geyser" && (

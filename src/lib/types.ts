@@ -400,6 +400,39 @@ export interface WagonRSummaryInfo {
   timeline: WagonRTimelineEvent[];
 }
 
+export interface ElectricalSwitch {
+  id: string;
+  number: number;
+  label: string;
+  highlight?: "red" | "none";
+}
+
+export interface ElectricalItem {
+  id: string;
+  kind: "board" | "instruction" | "note";
+  itemNumber?: string;
+  title: string;
+  locationTag?: string;
+  moduleSize?: string; // e.g. "8M", "6M", "4M", "2M", "12M"
+  moduleBreakdown?: string; // e.g. "5M+2M+1M = 8M"
+  heightNote?: string; // e.g. "Height: 30 inches" or "24 inch h, and 35 inch width"
+  sockets?: number;
+  switchesCount?: number;
+  regulators?: number;
+  switches?: ElectricalSwitch[];
+  instructionText?: string;
+  highlight?: "red" | "amber" | "none";
+  photos?: string[];
+}
+
+export interface ElectricalRoom {
+  id: string;
+  name: string;
+  subtitle?: string;
+  photos?: string[];
+  items: ElectricalItem[];
+}
+
 export interface HomeDb {
   homeInfo: HomeInfo;
   houseSummary: HouseSummaryInfo;
@@ -409,6 +442,7 @@ export interface HomeDb {
   measurements: MeasurementEntry[];
   appliancePurchases: AppliancePurchase[];
   geyserModels: GeyserModel[];
+  electricalLayout: ElectricalRoom[];
   gasAccount: GasAccountInfo;
   gasEvents: GasEvent[];
   sectionEntries: SectionEntry[];

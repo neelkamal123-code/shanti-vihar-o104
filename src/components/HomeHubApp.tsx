@@ -66,7 +66,7 @@ export function HomeHubApp() {
   const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState<TabId>("house");
   const [appliancesInitialView, setAppliancesInitialView] = useState<
-    "overview" | "details"
+    "overview" | "details" | "electrical"
   >("overview");
   const [mediaInitialCat, setMediaInitialCat] = useState<MediaCategory | "all">(
     "o104",

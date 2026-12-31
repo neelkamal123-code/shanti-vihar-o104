@@ -66,6 +66,10 @@ function hydrateDb(raw: Partial<HomeDb>): HomeDb {
       Array.isArray(raw.geyserModels) && raw.geyserModels.length > 0
         ? raw.geyserModels
         : INITIAL_HOME_DB.geyserModels,
+    electricalLayout:
+      Array.isArray(raw.electricalLayout) && raw.electricalLayout.length > 0
+        ? raw.electricalLayout
+        : INITIAL_HOME_DB.electricalLayout,
     gasAccount: { ...INITIAL_HOME_DB.gasAccount, ...(raw.gasAccount || {}) },
     gasEvents: Array.isArray(raw.gasEvents)
       ? raw.gasEvents

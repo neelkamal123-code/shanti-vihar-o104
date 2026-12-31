@@ -1,5 +1,6 @@
 import type { HomeDb } from "./types";
 import { DEFAULT_GEYSER_MODELS } from "./geyser-defaults";
+import { DEFAULT_ELECTRICAL_LAYOUT } from "./electrical-defaults";
 
 /**
  * Clean starter defaults (no personal data or private files in Git).
@@ -118,6 +119,7 @@ export const INITIAL_HOME_DB: HomeDb = {
   measurements: [],
   appliancePurchases: [],
   geyserModels: DEFAULT_GEYSER_MODELS,
+  electricalLayout: DEFAULT_ELECTRICAL_LAYOUT,
   gasAccount: {
     provider: "",
     customerName: "",
