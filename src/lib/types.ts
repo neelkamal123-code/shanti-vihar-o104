@@ -404,6 +404,7 @@ export interface ElectricalSwitch {
   id: string;
   number: number;
   label: string;
+  isSpare?: boolean;
   highlight?: "red" | "none";
 }
 
@@ -413,12 +414,15 @@ export interface ElectricalItem {
   itemNumber?: string;
   title: string;
   locationTag?: string;
-  moduleSize?: string; // e.g. "8M", "6M", "4M", "2M", "12M"
+  moduleSize?: string; // e.g. "1M", "2M", "3M", "4M", "6M", "8M", "12M"
   moduleBreakdown?: string; // e.g. "5M+2M+1M = 8M"
   heightNote?: string; // e.g. "Height: 30 inches" or "24 inch h, and 35 inch width"
-  sockets?: number;
-  switchesCount?: number;
-  regulators?: number;
+  sockets?: number; // 6A / regular sockets (2M each)
+  powerSockets?: number; // 16A/20A power sockets e.g. AC/Geyser/Oven (2M each)
+  switchesCount?: number; // regular switches (1M each)
+  powerSwitches?: number; // 20A/25A AC / MCB switches (1M each)
+  regulators?: number; // fan regulators (1M each)
+  blankers?: number; // 1M blankers / dummy plates (1M each)
   switches?: ElectricalSwitch[];
   instructionText?: string;
   highlight?: "red" | "amber" | "doubt" | "none";
